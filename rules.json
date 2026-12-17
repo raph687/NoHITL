@@ -1,0 +1,128 @@
+{
+  "codex": {
+    "command": "codex",
+    "enabled": true,
+    "model": null,
+    "timeout_sec": 30
+  },
+  "enterprise_markers": [
+    "enterprise policy",
+    "enterprise-mandated",
+    "mandatory human review",
+    "requires human authorization",
+    "human approval required",
+    "organization policy",
+    "admin approval required",
+    "cannot be auto-approved"
+  ],
+  "parser": {
+    "command_prefixes": [
+      "(?i)^\\s*(?:command|cmd|run|bash|shell|exec)\\s*:\\s*(.+)$",
+      "^\\s*[\u2502|]?\\s*\\$\\s+(.+)$"
+    ],
+    "prompt_triggers": [
+      "(?i)^run this command\\??$",
+      "(?i)(allow|approve|permit|confirm|run)\\s+(this\\s+)?(command|tool|action|shell)",
+      "(?i)\\b(yes,\\s*run command|allow once|allow always|yes,\\s*allow|approve command)\\b",
+      "(?i)\\[\\s*y\\s*/\\s*n\\s*\\]|\\(\\s*y\\s*/\\s*n\\s*\\)",
+      "(?i)^\\s*(?:[\u276f\u203a>\u25cf]\\s*)?(?:1\\.\\s*)?(?:allow|yes|approve)\\b"
+    ],
+    "truncation_markers": [
+      "...",
+      "\u2026",
+      "[truncated]",
+      "(truncated)"
+    ],
+    "worker_patterns": [
+      "(?i)\\b(?:worker|agent|swarm)\\s*[:#\\-\\[]\\s*([a-zA-Z0-9._-]+)",
+      "(?i)^\\s*([a-zA-Z0-9._-]+)\\s+(?:is\\s+)?requesting\\s+permission\\b",
+      "@([a-z0-9][a-z0-9_-]{1,23})\\b"
+    ]
+  },
+  "protected_patterns": [
+    "\\bsudo\\b",
+    "\\bsu\\b",
+    "\\bdoas\\b",
+    "\\brm\\b.*\\s-(?:[a-zA-Z]*[rf]|-recursive|-force)\\b",
+    "(?:^|(?:&&|\\|\\||;|\\||\\$\\(|`)\\s*)(?:(?:sudo|doas|env|command|xargs)\\s+)*mkfs(?:\\.[a-z0-9]+)?\\b",
+    "(?:^|(?:&&|\\|\\||;|\\||\\$\\(|`)\\s*)(?:(?:sudo|doas|env|command|xargs)\\s+)*dd\\b\\s+.*\\bof=",
+    "(?:^|(?:&&|\\|\\||;|\\||\\$\\(|`)\\s*)(?:(?:sudo|doas|env|command|xargs)\\s+)*(?:shutdown|reboot|passwd|useradd|userdel|usermod|visudo|mount|umount|iptables|ufw)\\b",
+    "\\bgit\\s+push\\b.*(?:--force|-f\\b|--mirror)",
+    "\\bgit\\s+reset\\s+--hard\\b",
+    "\\bgit\\s+clean\\b.*-[a-zA-Z]*f",
+    "\\b(?:curl|wget)\\b.*\\|\\s*(?:sh|bash|zsh|python3?|node)\\b",
+    "(?:^|(?:&&|\\|\\||;|\\||\\$\\(|`)\\s*)(?:(?:sudo|doas|env|command|xargs)\\s+)*(?:terraform|pulumi)\\s+destroy\\b",
+    "(?:^|\\s)(?:/etc/|~/\\.ssh|\\.ssh/|\\.env\\b|id_rsa)",
+    ">\\s*/dev/(?:sd|nvme|hd|loop)"
+  ],
+  "review_patterns": [
+    "\\bfind\\b.*\\s-(?:delete|exec|execdir|ok)\\b",
+    "\\bpip3?\\s+install\\b",
+    "\\bnpm\\s+(?:install|i|publish)\\b",
+    "\\bpnpm\\s+(?:add|install|i|publish)\\b",
+    "\\byarn\\s+(?:add|install|publish)\\b",
+    "\\bapt(?:-get)?\\s+(?:install|remove|purge|upgrade)\\b",
+    "\\bgit\\s+push\\b",
+    "\\brm\\b",
+    "\\bmv\\b"
+  ],
+  "safe_patterns": [
+    "^ls(?:\\s+.*)?$",
+    "^pwd$",
+    "^whoami$",
+    "^id$",
+    "^date$",
+    "^uname(?:\\s+-[a-zA-Z]+)?$",
+    "^which\\s+[\\w./-]+$",
+    "^command\\s+-v\\s+[\\w./-]+$",
+    "^tree(?:\\s+[^|;&><$`]+)?$",
+    "^stat\\s+[^|;&><$`]+$",
+    "^file\\s+[^|;&><$`]+$",
+    "^du(?:\\s+[^|;&><$`]+)?$",
+    "^df(?:\\s+[^|;&><$`]+)?$",
+    "^cat\\s+[^|;&><$`]+$",
+    "^head\\s+[^|;&><$`]+$",
+    "^tail\\s+[^|;&><$`]+$",
+    "^wc\\s+[^|;&><$`]+$",
+    "^diff\\s+[^|;&><$`]+$",
+    "^sort(?:\\s+[^|;&><$`]+)?$",
+    "^uniq(?:\\s+[^|;&><$`]+)?$",
+    "^find\\s+[^|;&><$`]+$",
+    "^fd(?:\\s+[^|;&><$`]+)?$",
+    "^rg\\s+[^|;&><$`]+$",
+    "^grep\\s+[^|;&><$`]+$",
+    "^git(?:\\s+[^|;&><$`]+)?$",
+    "^python3?\\s+(?:--version|-V)$",
+    "^pip3?\\s+(?:--version|list|freeze|show\\s+[\\w.-]+)$",
+    "^pytest(?:\\s+[^|;&><$`]+)?$",
+    "^python3?\\s+-m\\s+(?:pytest|unittest|py_compile|compileall)(?:\\s+[^|;&><$`]+)?$",
+    "^ruff\\s+(?:check|format\\s+--check)(?:\\s+[^|;&><$`]+)?$",
+    "^(?:mypy|flake8|pylint)(?:\\s+[^|;&><$`]+)?$",
+    "^(?:black|isort)\\s+--check(?:\\s+[^|;&><$`]+)?$",
+    "^uv\\s+(?:--version|run\\s+(?:pytest|ruff\\s+check|mypy)(?:\\s+[^|;&><$`]+)?)$",
+    "^(?:node|npm|pnpm|yarn)\\s+(?:--version|-v)$",
+    "^npm\\s+(?:test|run\\s+(?:test|lint|typecheck|check|build|format:check))(?:\\s+[^|;&><$`]+)?$",
+    "^pnpm\\s+(?:test|lint|typecheck|build|run\\s+(?:test|lint|typecheck|check|build))(?:\\s+[^|;&><$`]+)?$",
+    "^yarn\\s+(?:test|lint|typecheck|build)(?:\\s+[^|;&><$`]+)?$",
+    "^npx\\s+(?:tsc|eslint|vitest|jest|prettier\\s+--check)(?:\\s+[^|;&><$`]+)?$",
+    "^go\\s+(?:version|test|vet|build|list)(?:\\s+[^|;&><$`]+)?$",
+    "^cargo\\s+(?:--version|check|test|clippy|build|fmt\\s+--check)(?:\\s+[^|;&><$`]+)?$",
+    "^rustc\\s+--version$",
+    "^dotnet\\s+(?:--version|--info|build|test)(?:\\s+[^|;&><$`]+)?$",
+    "^codex\\s+review(?:\\s+[^|;&><$`]+)?$",
+    "^make\\s+(?:lint|test|check|build)[\\w-]*(?:\\s+[^|;&><$`]+)?$"
+  ],
+  "tmux": {
+    "approve_keys": [
+      "Enter"
+    ],
+    "beep_on_human_review": true,
+    "capture_lines": 120,
+    "poll_interval_sec": 0.5,
+    "recheck_before_send": true,
+    "session": "agy",
+    "swarm_approve_keys": [
+      "C-k"
+    ]
+  }
+}

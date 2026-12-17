@@ -1,0 +1,15 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Local command classification cache (contains user command history)
+cache.json
+
+# Virtual environments & editor metadata
+.venv/
+venv/
+.idea/
+.vscode/
+*.swp
+.DS_Store
