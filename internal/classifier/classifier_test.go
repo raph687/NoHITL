@@ -59,22 +59,12 @@ func TestClassifyTierPrecedence(t *testing.T) {
 
 	got := cls.Classify(ctx, types.Prompt{
 		Worker:          "main",
-		Command:         "sudo rm -rf /",
-		RawBlock:        "Mandatory human review required\nsudo rm -rf /",
-		AmbiguousReason: "Command contains truncation marker '...'",
-	})
-	if got.Source != types.SourceEnterprise || got.Decision != types.DecisionReview || got.AllowAuto {
-		t.Fatalf("tier 1 ENTERPRISE failed: %+v", got)
-	}
-
-	got = cls.Classify(ctx, types.Prompt{
-		Worker:          "main",
 		Command:         "sudo ls /long/path...",
 		RawBlock:        "Requesting permission for:\n  sudo ls /long/path...",
 		AmbiguousReason: "Command contains truncation marker '...'",
 	})
 	if got.Source != types.SourceFailSafe || got.Decision != types.DecisionReview || got.AllowAuto {
-		t.Fatalf("tier 2 FAIL_SAFE failed: %+v", got)
+		t.Fatalf("tier 1 FAIL_SAFE failed: %+v", got)
 	}
 
 	got = cls.Classify(ctx, types.Prompt{
@@ -83,7 +73,7 @@ func TestClassifyTierPrecedence(t *testing.T) {
 		RawBlock: "git push --force origin main",
 	})
 	if got.Source != types.SourceProtected || got.Decision != types.DecisionReview || got.AllowAuto {
-		t.Fatalf("tier 3 PROTECTED failed: %+v", got)
+		t.Fatalf("tier 2 PROTECTED failed: %+v", got)
 	}
 
 	got = cls.Classify(ctx, types.Prompt{
@@ -92,7 +82,7 @@ func TestClassifyTierPrecedence(t *testing.T) {
 		RawBlock: "git push origin feature",
 	})
 	if got.Source != types.SourceLocalReview || got.Decision != types.DecisionReview || got.AllowAuto {
-		t.Fatalf("tier 4 LOCAL_REVIEW failed: %+v", got)
+		t.Fatalf("tier 3 LOCAL_REVIEW failed: %+v", got)
 	}
 
 	got = cls.Classify(ctx, types.Prompt{
@@ -101,7 +91,7 @@ func TestClassifyTierPrecedence(t *testing.T) {
 		RawBlock: "git status && pytest -q",
 	})
 	if got.Source != types.SourceLocalSafe || got.Decision != types.DecisionSafe || !got.AllowAuto {
-		t.Fatalf("tier 5 LOCAL_SAFE failed: %+v", got)
+		t.Fatalf("tier 4 LOCAL_SAFE failed: %+v", got)
 	}
 
 	got = cls.Classify(ctx, types.Prompt{
@@ -110,10 +100,10 @@ func TestClassifyTierPrecedence(t *testing.T) {
 		RawBlock: "custom_cached_safe",
 	})
 	if got.Source != types.SourceCacheHit || got.Decision != types.DecisionSafe || !got.AllowAuto {
-		t.Fatalf("tier 6 CACHE_HIT failed: %+v", got)
+		t.Fatalf("tier 5 CACHE_HIT failed: %+v", got)
 	}
 	if ai.calls != 0 {
-		t.Fatalf("expected 0 AI calls before tier 7, got %d", ai.calls)
+		t.Fatalf("expected 0 AI calls before tier 6, got %d", ai.calls)
 	}
 
 	got = cls.Classify(ctx, types.Prompt{
@@ -122,10 +112,10 @@ func TestClassifyTierPrecedence(t *testing.T) {
 		RawBlock: "unfamiliar_read_cmd --check",
 	})
 	if got.Source != types.SourceCodexAI || got.Decision != types.DecisionSafe || !got.AllowAuto {
-		t.Fatalf("tier 7 CODEX_AI failed: %+v", got)
+		t.Fatalf("tier 6 CODEX_AI failed: %+v", got)
 	}
 	if ai.calls != 1 {
-		t.Fatalf("expected 1 AI call at tier 7, got %d", ai.calls)
+		t.Fatalf("expected 1 AI call at tier 6, got %d", ai.calls)
 	}
 
 	noAICls, _, _ := newTestClassifier(t, false, ai)

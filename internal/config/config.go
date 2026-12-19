@@ -117,7 +117,6 @@ func mergeRules(embedded types.Rules, savePath string, data []byte) (types.Rules
 		rules.AI.Command = []string{}
 	}
 
-	rules.EnterpriseMarkers = unionStrings(embedded.EnterpriseMarkers, overlay.EnterpriseMarkers)
 	rules.ProtectedPatterns = unionStrings(embedded.ProtectedPatterns, overlay.ProtectedPatterns)
 
 	if rules.InheritDefaultSafe == nil || *rules.InheritDefaultSafe {

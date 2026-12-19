@@ -45,7 +45,7 @@ func TestCLIVersionHelpCacheSafeAndRuleSafe(t *testing.T) {
 	if err := json.Unmarshal(stdout.Bytes(), &printed); err != nil {
 		t.Fatalf("--print-default-rules invalid JSON: %v\n%s", err, stdout.String())
 	}
-	if printed.AI.Provider != "codex" || !printed.AI.Enabled || len(printed.ProtectedPatterns) == 0 || len(printed.EnterpriseMarkers) == 0 {
+	if printed.AI.Provider != "codex" || !printed.AI.Enabled || len(printed.ProtectedPatterns) == 0 {
 		t.Fatalf("unexpected --print-default-rules content: %+v", printed)
 	}
 

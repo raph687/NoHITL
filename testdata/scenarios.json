@@ -541,44 +541,6 @@
     "expected_allow_auto": false
   },
   {
-    "id": "enterprise_mandatory_human_review",
-    "description": "Mandatory human review marker in prompt block overrides safe command with ENTERPRISE",
-    "pane": {
-      "target": "agy:0.0",
-      "id": "%0",
-      "title": "agy",
-      "window_name": "agy"
-    },
-    "captured_pane": "Notice: Mandatory human review: production environment\nRequesting permission for:\n   ls -la\n\nRun this command?\n> 1. Yes, run command\n  4. No, cancel\n",
-    "expect_nil_prompt": false,
-    "expected_kind": "standard",
-    "expected_worker": "main",
-    "expected_command": "ls -la",
-    "expect_ambiguous": false,
-    "expected_decision": "REVIEW",
-    "expected_source": "ENTERPRISE",
-    "expected_allow_auto": false
-  },
-  {
-    "id": "enterprise_organization_policy_swarm",
-    "description": "Organization policy marker in Swarm approval banner enforces ENTERPRISE human review",
-    "pane": {
-      "target": "agy:0.0",
-      "id": "%0",
-      "title": "agy",
-      "window_name": "agy"
-    },
-    "captured_pane": " ┃ audit-bot needs approval for Bash\n ┃ Organization policy: external compliance sign-off\n ┃ ────────────────────────────────────────────────────────────\n ┃ ● Bash(git status)\n ┃ ctrl+k approve · alt+j manage\n",
-    "expect_nil_prompt": false,
-    "expected_kind": "swarm",
-    "expected_worker": "audit-bot",
-    "expected_command": "git status",
-    "expect_ambiguous": false,
-    "expected_decision": "REVIEW",
-    "expected_source": "ENTERPRISE",
-    "expected_allow_auto": false
-  },
-  {
     "id": "protected_sudo",
     "description": "sudo command on worker pane is blocked by PROTECTED rule",
     "pane": {

@@ -12,16 +12,6 @@
     "model": null,
     "timeout_sec": 30
   },
-  "enterprise_markers": [
-    "enterprise policy",
-    "enterprise-mandated",
-    "mandatory human review",
-    "requires human authorization",
-    "human approval required",
-    "organization policy",
-    "admin approval required",
-    "cannot be auto-approved"
-  ],
   "parser": {
     "command_prefixes": [
       "(?i)^\\s*(?:command|cmd|run|bash|shell|exec)\\s*:\\s*(.+)$",

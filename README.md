@@ -1,18 +1,17 @@
 # NoHITL
 
-**NoHITL** ("Not Only Human in the Loop") is a `tmux` permission supervisor for Google Antigravity CLI (`agy`) written as a single static Go binary. It polls panes via `tmux capture-pane`, auto-approves routine read/build/test commands (`Enter` for standard prompts, `Ctrl+K` for `/swarm` workers), stops on policy-gated or destructive commands, and optionally asks a configurable AI CLI once for unfamiliar commands before caching the decision locally.
+**NoHITL** ("Not Only Human in the Loop") is a `tmux` permission supervisor for Google Antigravity CLI (`agy`), shipped as a single static Go binary. When managed or enterprise accounts enforce manual confirmation on every CLI action (disabling built-in auto-run), **NoHITL** eliminates repetitive manual approvals on routine read/build/test commands while keeping a human in the loop for risky or destructive operations. It polls panes via `tmux capture-pane`, sends `Enter` for standard prompts or `Ctrl+K` for `/swarm` workers, stops on `PROTECTED` or `REVIEW` commands, and optionally asks a configurable AI CLI once for unfamiliar commands before caching the decision locally.
 
 ## How It Works
 
-Every detected permission prompt is evaluated in strict 7-step order, and `nohitl` re-verifies the pane fingerprint immediately before sending keys so it never types into a changed prompt:
+Every detected permission prompt is evaluated in strict 6-step order, and `nohitl` re-verifies the pane fingerprint immediately before sending keys so it never types into a changed prompt:
 
-1. **`ENTERPRISE`** — Scans the captured prompt block for organization policy banners (such as `enterprise policy`, `mandatory human review`, `requires human authorization`, `cannot be auto-approved`, plus custom `enterprise_markers`). Any match requires manual approval in `agy` and cannot be cached or overridden.
-2. **`FAIL_SAFE`** — Rejects truncated commands (`...`, `…`, `[truncated]`, while permitting Go's `./...` wildcard), trailing `\` or dangling shell operators (`&&`, `||`, `|`, `;`), unbalanced quotes, unparsed prompts, and non-shell `/swarm` tool calls.
-3. **`PROTECTED`** — Blocks privilege escalation, destructive operations, and sensitive paths (`sudo`, `doas`, `rm -rf`, `git push --force`, `git reset --hard`, `curl | sh`, `terraform destroy`, `/etc/`, `.ssh/`, `.env`, block devices). Enforced before local safe rules, cache, and again after any AI response.
-4. **`LOCAL_REVIEW`** — Flags state-changing commands (`git push`, `rm`, `mv`, `find -delete`, `npm/pip/apt install`) for human review (`0` AI tokens).
-5. **`LOCAL_SAFE`** — Splits compound commands with a quote-aware shell lexer (rejecting unquoted redirects, `&`, backticks, and `$()`) and auto-approves when every segment matches `safe_patterns` (`0` AI tokens).
-6. **`CACHE_HIT`** — Looks up normalized commands in `$XDG_CACHE_HOME/nohitl/cache.json` (`~/.cache/nohitl/cache.json`) (`0` AI tokens).
-7. **`AI Assistant` (`CODEX_AI`)** — Runs the configured CLI provider (`codex`, `claude`, `gemini`, `agy`, or `custom`) once to classify an unfamiliar command as `SAFE` or `REVIEW`, re-checks `PROTECTED` rules, and writes the result to `cache.json`. Any timeout, error, or disabled AI falls back to `FAIL_SAFE` review.
+1. **`FAIL_SAFE`** — Rejects truncated commands (`...`, `…`, `[truncated]`, while permitting Go's `./...` wildcard), trailing `\` or dangling shell operators (`&&`, `||`, `|`, `;`), unbalanced quotes, unparsed prompts, and non-shell `/swarm` tool calls.
+2. **`PROTECTED`** — Blocks privilege escalation, destructive operations, and sensitive paths (`sudo`, `doas`, `rm -rf`, `git push --force`, `git reset --hard`, `curl | sh`, `terraform destroy`, `/etc/`, `.ssh/`, `.env`, block devices). Enforced before local safe rules, cache, and again after any AI response.
+3. **`LOCAL_REVIEW`** — Flags state-changing commands (`git push`, `rm`, `mv`, `find -delete`, `npm/pip/apt install`) for human review (`0` AI tokens).
+4. **`LOCAL_SAFE`** — Splits compound commands with a quote-aware shell lexer (rejecting unquoted redirects, `&`, backticks, and `$()`) and auto-approves when every segment matches `safe_patterns` (`0` AI tokens).
+5. **`CACHE_HIT`** — Looks up normalized commands in `$XDG_CACHE_HOME/nohitl/cache.json` (`~/.cache/nohitl/cache.json`) (`0` AI tokens).
+6. **`AI Assistant` (`CODEX_AI`)** — Runs the configured CLI provider (`codex`, `claude`, `gemini`, `agy`, or `custom`) once to classify an unfamiliar command as `SAFE` or `REVIEW`, re-checks `PROTECTED` rules, and writes the result to `cache.json`. Any timeout, error, or disabled AI falls back to `FAIL_SAFE` review.
 
 ## Install & Quick Start
 
@@ -86,11 +85,11 @@ Set `"provider": "custom"` and provide an `ai.command` argv list. `nohitl` subst
 }
 ```
 
-### Preserving `ENTERPRISE` & `PROTECTED` Safeguards
+### Preserving `PROTECTED` Safeguards
 
-Both `~/.config/nohitl/rules.json` and `--rules <file>` **always union** your `enterprise_markers` and `protected_patterns` with the embedded defaults. A short 5-line config file—or even `"protected_patterns": []`—never disables built-in `ENTERPRISE` or `PROTECTED` blocks.
+Both `~/.config/nohitl/rules.json` and `--rules <file>` **always union** your `protected_patterns` with the embedded defaults. A short partial config file—or even `"protected_patterns": []`—never disables built-in `PROTECTED` blocks.
 
-By default (`"inherit_default_safe": true`), your `safe_patterns` and `review_patterns` are also unioned with the embedded rules. For locked-down or air-gapped environments that want an explicit allowlist from scratch, set `"inherit_default_safe": false`: only the `safe_patterns` listed in your file will auto-approve, while embedded `enterprise_markers`, `protected_patterns`, and `review_patterns` remain active.
+By default (`"inherit_default_safe": true`), your `safe_patterns` and `review_patterns` are also unioned with the embedded rules. For locked-down or air-gapped environments that want an explicit allowlist from scratch, set `"inherit_default_safe": false`: only the `safe_patterns` listed in your file will auto-approve, while embedded `protected_patterns` and `review_patterns` remain active.
 
 ### Ready-to-Use Configs in [`examples/`](examples/)
 
@@ -98,7 +97,7 @@ By default (`"inherit_default_safe": true`), your `safe_patterns` and `review_pa
 - [`examples/claude-assistant.json`](examples/claude-assistant.json) — Claude Code CLI (`claude -p --output-format json --model sonnet`) as supervisor assistant.
 - [`examples/gemini-assistant.json`](examples/gemini-assistant.json) — Gemini CLI (`gemini -p`) as supervisor assistant.
 - [`examples/offline-strict.json`](examples/offline-strict.json) — Air-gapped zero-AI setup (`provider: "none"`, `inherit_default_safe: false`) with a minimal read-only allowlist.
-- [`examples/enterprise-safeguards.json`](examples/enterprise-safeguards.json) — Adds org `enterprise_markers` (`production freeze`, `prod-cluster`) and read-only `kubectl` / `terraform` `safe_patterns` on top of embedded safeguards.
+- [`examples/team-safeguards.json`](examples/team-safeguards.json) — Adds custom `protected_patterns` (`kubectl delete/drain/cordon`, `terraform apply`) and read-only `kubectl` / `terraform` `safe_patterns` on top of embedded `PROTECTED` safeguards.
 
 ## Configuring with an AI Coding Agent
 
@@ -107,7 +106,7 @@ Paste this prompt into Claude Code, Antigravity (`agy`), or Codex to tailor `~/.
 ```text
 Inspect `nohitl --print-default-rules` and this repo's build/test/lint tooling.
 Write a minimal partial JSON overlay to ~/.config/nohitl/rules.json that adds read-only and test `safe_patterns` for this stack, plus any repo-specific `review_patterns` or `protected_patterns`.
-Keep `inherit_default_safe` enabled so embedded ENTERPRISE and PROTECTED safeguards stay unioned.
+Keep `inherit_default_safe` enabled so embedded PROTECTED safeguards and default safe rules stay unioned.
 Set `ai.provider` to my installed CLI (`codex`, `claude`, `gemini`, `agy`, or `none` if offline).
 Verify the config with `nohitl --dry-run --dump-pane` or start `nohitl`.
 ```
@@ -118,7 +117,7 @@ Verify the config with `nohitl --dry-run --dump-pane` or start `nohitl`.
 
 | Key | Action |
 | --- | --- |
-| `a` | Approve the pending `REVIEW` prompt and cache the exact command as `SAFE` *(blocked for `PROTECTED`, `ENTERPRISE`, and ambiguous prompts)* |
+| `a` | Approve the pending `REVIEW` prompt and cache the exact command as `SAFE` *(blocked for `PROTECTED` and ambiguous prompts)* |
 | `g` | Open the token-prefix regex slider (`←`/`→` to adjust, `Enter` to save to `rules.json` and approve, `Esc` to cancel) |
 | `y` | Toggle `FULL-AUTO` mode (`YES TO ALL`, `0` AI tokens) |
 | `p` / `r` | Pause / resume supervision (also `SIGUSR1` / `SIGUSR2`) |

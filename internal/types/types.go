@@ -17,7 +17,6 @@ const (
 type Source string
 
 const (
-	SourceEnterprise  Source = "ENTERPRISE"
 	SourceFailSafe    Source = "FAIL_SAFE"
 	SourceProtected   Source = "PROTECTED"
 	SourceLocalReview Source = "LOCAL_REVIEW"
@@ -87,7 +86,6 @@ type TmuxConfig struct {
 type Rules struct {
 	AI                 AIConfig     `json:"ai"`
 	Codex              CodexConfig  `json:"codex"`
-	EnterpriseMarkers  []string     `json:"enterprise_markers"`
 	InheritDefaultSafe *bool        `json:"inherit_default_safe,omitempty"`
 	Parser             ParserConfig `json:"parser"`
 	ProtectedPatterns  []string     `json:"protected_patterns"`

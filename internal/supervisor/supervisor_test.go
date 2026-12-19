@@ -345,13 +345,12 @@ func TestApproveAndCacheLastReview(t *testing.T) {
 		t.Fatalf("expected screen-changed message, got %q", out.String())
 	}
 
-	// 3. Refuses PROTECTED, ENTERPRISE, and FAIL_SAFE ambiguous prompts!
+	// 3. Refuses PROTECTED and FAIL_SAFE ambiguous prompts!
 	for _, tc := range []struct {
 		name   string
 		screen string
 	}{
 		{"protected", standardPromptScreen("sudo rm -rf /var/tmp/x", "")},
-		{"enterprise", standardPromptScreen("ls -la", "Mandatory human review: production policy")},
 		{"ambiguous", standardPromptScreen("ls -la /very/long/truncated/path...", "")},
 	} {
 		tm.setSinglePane("$1:100", tc.screen)

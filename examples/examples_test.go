@@ -14,9 +14,9 @@ import (
 var expectedExamples = []string{
 	"claude-assistant.json",
 	"custom-ollama.json",
-	"enterprise-safeguards.json",
 	"gemini-assistant.json",
 	"offline-strict.json",
+	"team-safeguards.json",
 }
 
 func TestExampleConfigsLoadAndEnforceSafeguards(t *testing.T) {
@@ -45,11 +45,6 @@ func TestExampleConfigsLoadAndEnforceSafeguards(t *testing.T) {
 				t.Errorf("savePath = %q, want %q", savePath, name)
 			}
 
-			for _, m := range embedded.EnterpriseMarkers {
-				if !slices.Contains(rules.EnterpriseMarkers, m) {
-					t.Errorf("missing embedded enterprise marker %q", m)
-				}
-			}
 			for _, p := range embedded.ProtectedPatterns {
 				if !slices.Contains(rules.ProtectedPatterns, p) {
 					t.Errorf("missing embedded protected pattern %q", p)
@@ -60,15 +55,6 @@ func TestExampleConfigsLoadAndEnforceSafeguards(t *testing.T) {
 			cls, err := classifier.New(rules, filepath.Join(t.TempDir(), "rules.json"), cachePath, true, nil)
 			if err != nil {
 				t.Fatalf("classifier.New(%q): %v", name, err)
-			}
-
-			entRes := cls.Classify(ctx, types.Prompt{
-				Worker:   "main",
-				Command:  "pwd",
-				RawBlock: "NOTICE: mandatory human review required for this workspace\n$ pwd\nAllow? [y/n]",
-			})
-			if entRes.Decision != types.DecisionReview || entRes.Source != types.SourceEnterprise || entRes.AllowAuto {
-				t.Errorf("enterprise safeguard = %+v, want REVIEW/ENTERPRISE/AllowAuto=false", entRes)
 			}
 
 			protRes := cls.Classify(ctx, types.Prompt{
@@ -145,8 +131,8 @@ func TestExampleSpecificBehaviors(t *testing.T) {
 		}
 	})
 
-	t.Run("enterprise-safeguards", func(t *testing.T) {
-		rules, _, err := config.Load("enterprise-safeguards.json")
+	t.Run("team-safeguards", func(t *testing.T) {
+		rules, _, err := config.Load("team-safeguards.json")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -155,13 +141,14 @@ func TestExampleSpecificBehaviors(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		orgBanner := cls.Classify(ctx, types.Prompt{
-			Worker:   "main",
-			Command:  "kubectl get pods",
-			RawBlock: "Banner: production freeze active on prod-cluster\n$ kubectl get pods",
-		})
-		if orgBanner.Decision != types.DecisionReview || orgBanner.Source != types.SourceEnterprise {
-			t.Errorf("custom enterprise marker = %+v, want REVIEW/ENTERPRISE", orgBanner)
+		k8sDelete := cls.Classify(ctx, types.Prompt{Worker: "main", Command: "kubectl delete pod app-1", RawBlock: "$ kubectl delete pod app-1"})
+		if k8sDelete.Decision != types.DecisionReview || k8sDelete.Source != types.SourceProtected || k8sDelete.AllowAuto {
+			t.Errorf("kubectl delete = %+v, want REVIEW/PROTECTED/AllowAuto=false", k8sDelete)
+		}
+
+		tfApply := cls.Classify(ctx, types.Prompt{Worker: "main", Command: "terraform apply", RawBlock: "$ terraform apply"})
+		if tfApply.Decision != types.DecisionReview || tfApply.Source != types.SourceProtected || tfApply.AllowAuto {
+			t.Errorf("terraform apply = %+v, want REVIEW/PROTECTED/AllowAuto=false", tfApply)
 		}
 
 		k8sRead := cls.Classify(ctx, types.Prompt{Worker: "main", Command: "kubectl get pods -n app", RawBlock: "$ kubectl get pods -n app"})
@@ -175,8 +162,8 @@ func TestExampleSpecificBehaviors(t *testing.T) {
 		}
 
 		tfDestroy := cls.Classify(ctx, types.Prompt{Worker: "main", Command: "terraform destroy", RawBlock: "$ terraform destroy"})
-		if tfDestroy.Decision != types.DecisionReview || tfDestroy.Source != types.SourceProtected {
-			t.Errorf("terraform destroy = %+v, want REVIEW/PROTECTED", tfDestroy)
+		if tfDestroy.Decision != types.DecisionReview || tfDestroy.Source != types.SourceProtected || tfDestroy.AllowAuto {
+			t.Errorf("terraform destroy = %+v, want REVIEW/PROTECTED/AllowAuto=false", tfDestroy)
 		}
 	})
 }

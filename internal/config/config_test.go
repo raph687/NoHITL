@@ -62,7 +62,7 @@ func TestEmbeddedRules(t *testing.T) {
 	if decodedDefault.AI.Provider != "codex" || !decodedDefault.AI.Enabled {
 		t.Errorf("DefaultRulesJSON() AI = %+v", decodedDefault.AI)
 	}
-	if len(r1.EnterpriseMarkers) == 0 || len(r1.ProtectedPatterns) == 0 || len(r1.SafePatterns) == 0 {
+	if len(r1.ProtectedPatterns) == 0 || len(r1.SafePatterns) == 0 {
 		t.Fatalf("expected non-empty embedded rule slices")
 	}
 
@@ -120,7 +120,6 @@ func TestLoadXDGMergePreservesEmbeddedSecurityRules(t *testing.T) {
 		userJSON := `{
 			"tmux": {"session": "team-agy", "poll_interval_sec": 1.5},
 			"codex": {"enabled": false, "model": "o3-mini"},
-			"enterprise_markers": ["custom compliance gate"],
 			"protected_patterns": ["\\bkubectl\\s+ drain\\b"],
 			"review_patterns": ["\\bhelm\\s+upgrade\\b"],
 			"safe_patterns": ["^just\\s+test$"]
@@ -148,14 +147,6 @@ func TestLoadXDGMergePreservesEmbeddedSecurityRules(t *testing.T) {
 		if rules.AI.Enabled || rules.AI.Provider != "codex" || rules.AI.Model != "o3-mini" || rules.AI.TimeoutSec != 30 {
 			t.Errorf("legacy codex should sync to AI config when ai block omitted: %+v", rules.AI)
 		}
-		for _, m := range embedded.EnterpriseMarkers {
-			if !slices.Contains(rules.EnterpriseMarkers, m) {
-				t.Errorf("missing embedded enterprise marker %q", m)
-			}
-		}
-		if !slices.Contains(rules.EnterpriseMarkers, "custom compliance gate") {
-			t.Errorf("missing user enterprise marker")
-		}
 		for _, p := range embedded.ProtectedPatterns {
 			if !slices.Contains(rules.ProtectedPatterns, p) {
 				t.Errorf("missing embedded protected pattern %q", p)
@@ -177,7 +168,7 @@ func TestLoadXDGMergePreservesEmbeddedSecurityRules(t *testing.T) {
 		}
 	})
 
-	t.Run("cannot clear embedded enterprise or protected rules via XDG", func(t *testing.T) {
+	t.Run("cannot clear embedded protected rules via XDG", func(t *testing.T) {
 		xdgCfg := t.TempDir()
 		t.Setenv("XDG_CONFIG_HOME", xdgCfg)
 
@@ -185,7 +176,7 @@ func TestLoadXDGMergePreservesEmbeddedSecurityRules(t *testing.T) {
 		if err := os.MkdirAll(filepath.Dir(userPath), 0o755); err != nil {
 			t.Fatal(err)
 		}
-		attemptBypass := `{"enterprise_markers": [], "protected_patterns": []}`
+		attemptBypass := `{"protected_patterns": []}`
 		if err := os.WriteFile(userPath, []byte(attemptBypass), 0o644); err != nil {
 			t.Fatal(err)
 		}
@@ -193,9 +184,6 @@ func TestLoadXDGMergePreservesEmbeddedSecurityRules(t *testing.T) {
 		rules, _, err := config.Load("")
 		if err != nil {
 			t.Fatalf("Load(\"\") error: %v", err)
-		}
-		if !slices.Equal(rules.EnterpriseMarkers, embedded.EnterpriseMarkers) {
-			t.Errorf("EnterpriseMarkers = %v, want %v", rules.EnterpriseMarkers, embedded.EnterpriseMarkers)
 		}
 		if !slices.Equal(rules.ProtectedPatterns, embedded.ProtectedPatterns) {
 			t.Errorf("ProtectedPatterns = %v, want %v", rules.ProtectedPatterns, embedded.ProtectedPatterns)
@@ -236,7 +224,6 @@ func TestLoadExplicitRulesPath(t *testing.T) {
 		customContent := `{
 			"tmux": {"session": "explicit-sess"},
 			"ai": {"provider": "claude", "model": "sonnet"},
-			"enterprise_markers": ["production freeze"],
 			"protected_patterns": ["\\bkubectl\\s+delete\\b"],
 			"review_patterns": ["\\bhelm\\s+install\\b"],
 			"safe_patterns": ["^echo\\s+hi$"]
@@ -257,14 +244,6 @@ func TestLoadExplicitRulesPath(t *testing.T) {
 		}
 		if !rules.AI.Enabled || rules.AI.Provider != "claude" || rules.AI.Model != "sonnet" || rules.AI.TimeoutSec != 30 {
 			t.Errorf("unexpected AI merge: %+v", rules.AI)
-		}
-		for _, m := range embedded.EnterpriseMarkers {
-			if !slices.Contains(rules.EnterpriseMarkers, m) {
-				t.Errorf("missing embedded enterprise marker %q", m)
-			}
-		}
-		if !slices.Contains(rules.EnterpriseMarkers, "production freeze") {
-			t.Errorf("missing custom enterprise marker")
 		}
 		for _, p := range embedded.ProtectedPatterns {
 			if !slices.Contains(rules.ProtectedPatterns, p) {
@@ -292,17 +271,14 @@ func TestLoadExplicitRulesPath(t *testing.T) {
 		}
 	})
 
-	t.Run("cannot clear embedded enterprise or protected rules via explicit --rules", func(t *testing.T) {
+	t.Run("cannot clear embedded protected rules via explicit --rules", func(t *testing.T) {
 		bypassPath := filepath.Join(dir, "bypass.json")
-		if err := os.WriteFile(bypassPath, []byte(`{"enterprise_markers": [], "protected_patterns": [], "inherit_default_safe": true}`), 0o644); err != nil {
+		if err := os.WriteFile(bypassPath, []byte(`{"protected_patterns": [], "inherit_default_safe": true}`), 0o644); err != nil {
 			t.Fatal(err)
 		}
 		rules, _, err := config.Load(bypassPath)
 		if err != nil {
 			t.Fatalf("Load(bypassPath) error: %v", err)
-		}
-		if !slices.Equal(rules.EnterpriseMarkers, embedded.EnterpriseMarkers) {
-			t.Errorf("EnterpriseMarkers = %v, want %v", rules.EnterpriseMarkers, embedded.EnterpriseMarkers)
 		}
 		if !slices.Equal(rules.ProtectedPatterns, embedded.ProtectedPatterns) {
 			t.Errorf("ProtectedPatterns = %v, want %v", rules.ProtectedPatterns, embedded.ProtectedPatterns)
@@ -317,7 +293,6 @@ func TestLoadExplicitRulesPath(t *testing.T) {
 		strictContent := `{
 			"ai": {"provider": "none", "enabled": false},
 			"inherit_default_safe": false,
-			"enterprise_markers": [],
 			"protected_patterns": [],
 			"safe_patterns": ["^pwd$", "^echo\\s+hi$"]
 		}`
@@ -330,9 +305,6 @@ func TestLoadExplicitRulesPath(t *testing.T) {
 		}
 		if !slices.Equal(rules.SafePatterns, []string{"^pwd$", `^echo\s+hi$`}) {
 			t.Errorf("SafePatterns = %v, want only strict file patterns", rules.SafePatterns)
-		}
-		if !slices.Equal(rules.EnterpriseMarkers, embedded.EnterpriseMarkers) {
-			t.Errorf("EnterpriseMarkers = %v, want embedded", rules.EnterpriseMarkers)
 		}
 		if !slices.Equal(rules.ProtectedPatterns, embedded.ProtectedPatterns) {
 			t.Errorf("ProtectedPatterns = %v, want embedded", rules.ProtectedPatterns)

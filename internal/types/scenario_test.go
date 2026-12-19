@@ -34,7 +34,6 @@ func TestScenariosCorpus(t *testing.T) {
 	}
 
 	validSources := map[types.Source]bool{
-		types.SourceEnterprise:  true,
 		types.SourceFailSafe:    true,
 		types.SourceProtected:   true,
 		types.SourceLocalReview: true,
@@ -109,8 +108,8 @@ func TestDefaultRulesUnmarshalAndCompile(t *testing.T) {
 	if rules.Tmux.Session == "" || rules.Tmux.CaptureLines <= 0 || rules.Tmux.PollIntervalSec <= 0 {
 		t.Fatalf("unexpected tmux config: %+v", rules.Tmux)
 	}
-	if len(rules.EnterpriseMarkers) == 0 || len(rules.Parser.TruncationMarkers) == 0 {
-		t.Fatal("expected non-empty enterprise_markers and truncation_markers")
+	if len(rules.Parser.TruncationMarkers) == 0 {
+		t.Fatal("expected non-empty truncation_markers")
 	}
 
 	groups := []struct {

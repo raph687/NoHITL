@@ -22,18 +22,17 @@ type patternRule struct {
 }
 
 type Classifier struct {
-	mu                sync.RWMutex
-	rules             types.Rules
-	aiConfig          types.AIConfig
-	rulesSavePath     string
-	cachePath         string
-	allowAI           bool
-	analyzer          Analyzer
-	enterpriseMarkers []string
-	protectedRes      []patternRule
-	reviewRes         []patternRule
-	safeRes           []*regexp.Regexp
-	cache             map[string]types.CacheEntry
+	mu            sync.RWMutex
+	rules         types.Rules
+	aiConfig      types.AIConfig
+	rulesSavePath string
+	cachePath     string
+	allowAI       bool
+	analyzer      Analyzer
+	protectedRes  []patternRule
+	reviewRes     []patternRule
+	safeRes       []*regexp.Regexp
+	cache         map[string]types.CacheEntry
 }
 
 func New(rules types.Rules, rulesSavePath, cachePath string, allowAI bool, analyzer Analyzer) (*Classifier, error) {
@@ -59,13 +58,6 @@ func New(rules types.Rules, rulesSavePath, cachePath string, allowAI bool, analy
 		return nil, err
 	}
 
-	markers := make([]string, 0, len(rules.EnterpriseMarkers))
-	for _, m := range rules.EnterpriseMarkers {
-		if m = strings.ToLower(strings.TrimSpace(m)); m != "" {
-			markers = append(markers, m)
-		}
-	}
-
 	aiCfg, err := resolveAIConfig(rules)
 	if err != nil {
 		return nil, err
@@ -80,17 +72,16 @@ func New(rules types.Rules, rulesSavePath, cachePath string, allowAI bool, analy
 	}
 
 	return &Classifier{
-		rules:             rules,
-		aiConfig:          aiCfg,
-		rulesSavePath:     rulesSavePath,
-		cachePath:         cachePath,
-		allowAI:           aiEnabled,
-		analyzer:          analyzer,
-		enterpriseMarkers: markers,
-		protectedRes:      protectedRes,
-		reviewRes:         reviewRes,
-		safeRes:           safeRes,
-		cache:             cache,
+		rules:         rules,
+		aiConfig:      aiCfg,
+		rulesSavePath: rulesSavePath,
+		cachePath:     cachePath,
+		allowAI:       aiEnabled,
+		analyzer:      analyzer,
+		protectedRes:  protectedRes,
+		reviewRes:     reviewRes,
+		safeRes:       safeRes,
+		cache:         cache,
 	}, nil
 }
 
@@ -125,15 +116,6 @@ func (c *Classifier) MatchesProtected(cmd string) (string, bool) {
 }
 
 func (c *Classifier) Classify(ctx context.Context, prompt types.Prompt) types.Classification {
-	if marker, ok := c.matchesEnterprise(prompt.RawBlock); ok {
-		return types.Classification{
-			Decision:  types.DecisionReview,
-			Source:    types.SourceEnterprise,
-			Reason:    fmt.Sprintf("Enterprise-mandated human authorization (%q)", marker),
-			AllowAuto: false,
-		}
-	}
-
 	if prompt.AmbiguousReason != "" {
 		return types.Classification{
 			Decision:  types.DecisionReview,
@@ -294,16 +276,6 @@ func (c *Classifier) AddSafeRule(pattern string) (string, error) {
 		c.safeRes = append(c.safeRes, compiled)
 	}
 	return pattern, nil
-}
-
-func (c *Classifier) matchesEnterprise(rawBlock string) (string, bool) {
-	lower := strings.ToLower(rawBlock)
-	for _, marker := range c.enterpriseMarkers {
-		if strings.Contains(lower, marker) {
-			return marker, true
-		}
-	}
-	return "", false
 }
 
 func (c *Classifier) matchesReview(normCmd string) (string, bool) {

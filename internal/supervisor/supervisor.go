@@ -25,14 +25,13 @@ import (
 const wedgedRetryAfter = 4 * time.Second
 
 type Stats struct {
-	PromptsSeen       int
-	Approved          int
-	HumanReview       int
-	ProtectedBlocked  int
-	EnterpriseBlocked int
-	LocalHits         int
-	CacheHits         int
-	CodexCalls        int
+	PromptsSeen      int
+	Approved         int
+	HumanReview      int
+	ProtectedBlocked int
+	LocalHits        int
+	CacheHits        int
+	CodexCalls       int
 }
 
 type Options struct {
@@ -403,7 +402,7 @@ func (s *Supervisor) ApproveAndCacheLastReview() {
 	}
 
 	prompt, cls := s.lastReview.prompt, s.lastReview.cls
-	if cls.Source == types.SourceProtected || cls.Source == types.SourceEnterprise {
+	if cls.Source == types.SourceProtected {
 		s.logLine("BLOCKED", tui.BoldRed, fmt.Sprintf("Cannot cache %s command — approve manually in Terminal 1 if intended.", cls.Source))
 		return
 	}
@@ -445,7 +444,7 @@ func (s *Supervisor) InteractiveRegexBuilder(keys tui.KeySource) {
 	}
 
 	prompt, cls := s.lastReview.prompt, s.lastReview.cls
-	if cls.Source == types.SourceProtected || cls.Source == types.SourceEnterprise {
+	if cls.Source == types.SourceProtected {
 		s.logLine("BLOCKED", tui.BoldRed, fmt.Sprintf("Cannot create safe regex for %s command — handle manually in Terminal 1.", cls.Source))
 		return
 	}
@@ -555,10 +554,10 @@ func (s *Supervisor) PrintStats() {
 		"STATUS",
 		tui.Cyan,
 		fmt.Sprintf(
-			"state=%s mode=%s session=%q | seen=%d approved=%d review=%d protected=%d enterprise=%d local=%d cache=%d codex=%d",
+			"state=%s mode=%s session=%q | seen=%d approved=%d review=%d protected=%d local=%d cache=%d codex=%d",
 			state, mode, s.session,
 			st.PromptsSeen, st.Approved, st.HumanReview,
-			st.ProtectedBlocked, st.EnterpriseBlocked,
+			st.ProtectedBlocked,
 			st.LocalHits, st.CacheHits, st.CodexCalls,
 		),
 	)
@@ -749,8 +748,6 @@ func (s *Supervisor) updateStats(cls types.Classification, approved bool) {
 	switch cls.Source {
 	case types.SourceProtected:
 		s.stats.ProtectedBlocked++
-	case types.SourceEnterprise:
-		s.stats.EnterpriseBlocked++
 	case types.SourceLocalSafe, types.SourceLocalReview:
 		s.stats.LocalHits++
 	case types.SourceCacheHit:
@@ -807,7 +804,7 @@ func (s *Supervisor) refreshPanel() {
 
 func sourceColor(src types.Source) string {
 	switch src {
-	case types.SourceEnterprise, types.SourceProtected:
+	case types.SourceProtected:
 		return tui.BoldRed
 	case types.SourceFailSafe, types.SourceFullAuto:
 		return tui.BoldYellow

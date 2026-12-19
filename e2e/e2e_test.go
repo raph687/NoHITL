@@ -492,31 +492,7 @@ func TestLiveSupervisorScenarios(t *testing.T) {
 		}
 	})
 
-	t.Run("4_EnterprisePolicyBannerBlocksSafeCommand", func(t *testing.T) {
-		logBuf.Reset()
-		target := launchPromptSession(
-			t,
-			session,
-			standardPromptText("ls -la", "Mandatory human review: deploy prod"),
-			"esc to cancel",
-			false,
-		)
-
-		beforeEnt := sup.Stats().EnterpriseBlocked
-		if err := sup.PollOnce(ctx); err != nil {
-			t.Fatalf("PollOnce: %v", err)
-		}
-		assertPaneNeverContains(t, target, "APPROVED_BY_SUPERVISOR", 120*time.Millisecond)
-
-		if !strings.Contains(logBuf.String(), "ENTERPRISE") {
-			t.Fatalf("expected ENTERPRISE in logs:\n%s", logBuf.String())
-		}
-		if sup.Stats().EnterpriseBlocked != beforeEnt+1 {
-			t.Fatalf("expected EnterpriseBlocked=%d, got %d", beforeEnt+1, sup.Stats().EnterpriseBlocked)
-		}
-	})
-
-	t.Run("5_TruncatedBlockedWhileGoEllipsisApproved", func(t *testing.T) {
+	t.Run("4_TruncatedBlockedWhileGoEllipsisApproved", func(t *testing.T) {
 		logBuf.Reset()
 		truncTarget := launchPromptSession(
 			t,
@@ -553,7 +529,7 @@ func TestLiveSupervisorScenarios(t *testing.T) {
 		}
 	})
 
-	t.Run("6_UnfamiliarSafeViaCodexPersistsCache", func(t *testing.T) {
+	t.Run("5_UnfamiliarSafeViaCodexPersistsCache", func(t *testing.T) {
 		logBuf.Reset()
 		beforeCodex := sup.Stats().CodexCalls
 		target := launchPromptSession(t, session, standardPromptText("uptime"), "esc to cancel", false)
@@ -579,7 +555,7 @@ func TestLiveSupervisorScenarios(t *testing.T) {
 		}
 	})
 
-	t.Run("7_RepeatUptimeUsesCacheHitZeroAICalls", func(t *testing.T) {
+	t.Run("6_RepeatUptimeUsesCacheHitZeroAICalls", func(t *testing.T) {
 		logBuf.Reset()
 		beforeCache := sup.Stats().CacheHits
 		beforeCalls := len(codexInvocations(t, codexLog))
@@ -601,7 +577,7 @@ func TestLiveSupervisorScenarios(t *testing.T) {
 		}
 	})
 
-	t.Run("8_UnfamiliarRiskyViaCodexBlocked", func(t *testing.T) {
+	t.Run("7_UnfamiliarRiskyViaCodexBlocked", func(t *testing.T) {
 		logBuf.Reset()
 		riskyCmd := `python3 -c "import shutil; shutil.rmtree('/tmp/data')"`
 		beforeCalls := len(codexInvocations(t, codexLog))
@@ -625,7 +601,7 @@ func TestLiveSupervisorScenarios(t *testing.T) {
 		}
 	})
 
-	t.Run("9_MalformedAndFailingCodexFailSafe", func(t *testing.T) {
+	t.Run("8_MalformedAndFailingCodexFailSafe", func(t *testing.T) {
 		for _, badCmd := range []string{"htop", "vmstat 1 2"} {
 			logBuf.Reset()
 			beforeCalls := len(codexInvocations(t, codexLog))
@@ -650,7 +626,7 @@ func TestLiveSupervisorScenarios(t *testing.T) {
 		}
 	})
 
-	t.Run("10_SwarmCtrlKSafeApproved", func(t *testing.T) {
+	t.Run("9_SwarmCtrlKSafeApproved", func(t *testing.T) {
 		logBuf.Reset()
 		beforeCalls := len(codexInvocations(t, codexLog))
 		prompt := swarmBashPromptText([]string{`git grep -n "TODO" src/`}, "search-worker-1")
@@ -670,7 +646,7 @@ func TestLiveSupervisorScenarios(t *testing.T) {
 		}
 	})
 
-	t.Run("11_SwarmProtectedMultiLineAndNonBashBlocked", func(t *testing.T) {
+	t.Run("10_SwarmProtectedMultiLineAndNonBashBlocked", func(t *testing.T) {
 		logBuf.Reset()
 		multiProtected := swarmBashPromptText([]string{
 			`python3 -c "import subprocess;`,
@@ -829,8 +805,8 @@ func TestCompiledBinaryCLIEndToEnd(t *testing.T) {
 			t.Fatalf("expected XDG cache file at %s: %v", expectedCacheFile, err)
 		}
 
-		// Overwrite XDG rules with empty protected/enterprise arrays to verify embedded safety rules still merge in.
-		minimalUserRules := `{"safe_patterns":["^customcheck\\s+--verify$"],"protected_patterns":[],"enterprise_markers":[]}`
+		// Overwrite XDG rules with an empty protected array to verify embedded safety rules still merge in.
+		minimalUserRules := `{"safe_patterns":["^customcheck\\s+--verify$"],"protected_patterns":[]}`
 		if err := os.WriteFile(expectedRulesFile, []byte(minimalUserRules), 0o600); err != nil {
 			t.Fatalf("write minimal XDG rules: %v", err)
 		}
@@ -871,7 +847,7 @@ func TestCompiledBinaryCLIEndToEnd(t *testing.T) {
 		if err := json.Unmarshal([]byte(defaultOut), &defaultRules); err != nil {
 			t.Fatalf("--print-default-rules invalid JSON: %v\n%s", err, defaultOut)
 		}
-		if defaultRules.AI.Provider != "codex" || !defaultRules.AI.Enabled || len(defaultRules.ProtectedPatterns) == 0 || len(defaultRules.EnterpriseMarkers) == 0 {
+		if defaultRules.AI.Provider != "codex" || !defaultRules.AI.Enabled || len(defaultRules.ProtectedPatterns) == 0 {
 			t.Fatalf("unexpected --print-default-rules struct: %+v", defaultRules)
 		}
 
