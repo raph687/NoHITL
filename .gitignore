@@ -1,15 +1,10 @@
-# Byte-compiled / optimized / DLL files
-__pycache__/
-*.py[cod]
-*$py.class
-
-# Local command classification cache (contains user command history)
+bin/
+/nohitl
 cache.json
+coverage.out
 
-# Virtual environments & editor metadata
-.venv/
-venv/
 .idea/
 .vscode/
 *.swp
+*~
 .DS_Store

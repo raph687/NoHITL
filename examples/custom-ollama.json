@@ -1,0 +1,7 @@
+{
+  "ai": {
+    "provider": "custom",
+    "command": ["ollama", "run", "qwen2.5-coder", "{{prompt}}"],
+    "timeout_sec": 45
+  }
+}

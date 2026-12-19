@@ -1,0 +1,15 @@
+{
+  "ai": {
+    "provider": "none",
+    "enabled": false
+  },
+  "inherit_default_safe": false,
+  "safe_patterns": [
+    "^pwd$",
+    "^ls(?:\\s+[^|;&><$`]+)?$",
+    "^cat\\s+[^|;&><$`]+$",
+    "^rg\\s+[^|;&><$`]+$",
+    "^git\\s+(?:status|diff|log|show)(?:\\s+[^|;&><$`]+)?$",
+    "^go\\s+(?:test|vet)(?:\\s+[^|;&><$`]+)?$"
+  ]
+}

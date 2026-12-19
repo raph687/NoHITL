@@ -1,4 +1,11 @@
 {
+  "ai": {
+    "command": [],
+    "enabled": true,
+    "model": "",
+    "provider": "codex",
+    "timeout_sec": 30
+  },
   "codex": {
     "command": "codex",
     "enabled": true,

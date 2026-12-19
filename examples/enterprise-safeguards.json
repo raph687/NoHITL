@@ -1,0 +1,13 @@
+{
+  "enterprise_markers": [
+    "production freeze",
+    "prod-cluster"
+  ],
+  "protected_patterns": [
+    "\\bkubectl\\s+(?:delete|drain|cordon)\\b"
+  ],
+  "safe_patterns": [
+    "^kubectl\\s+(?:get|describe|logs)\\b",
+    "^terraform\\s+(?:plan|validate|fmt\\s+-check)\\b"
+  ]
+}
