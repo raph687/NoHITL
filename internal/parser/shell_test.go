@@ -264,3 +264,110 @@ func TestSplitSafeSegments(t *testing.T) {
 		})
 	}
 }
+
+func TestUnwrapShellCommand(t *testing.T) {
+	tests := []struct {
+		name   string
+		in     string
+		want   string
+		wantOK bool
+	}{
+		{
+			name:   "bin bash -lc single quoted",
+			in:     `/bin/bash -lc 'git status && go test ./...'`,
+			want:   `git status && go test ./...`,
+			wantOK: true,
+		},
+		{
+			name:   "usr bin zsh -cl single quoted",
+			in:     `/usr/bin/zsh -cl 'pwd && ls -la'`,
+			want:   `pwd && ls -la`,
+			wantOK: true,
+		},
+		{
+			name:   "sh -c single quoted with posix escaped single quote",
+			in:     `sh -c 'python3 -c '\''print(42)'\'''`,
+			want:   `python3 -c 'print(42)'`,
+			wantOK: true,
+		},
+		{
+			name:   "bash -c double quoted without substitutions",
+			in:     `bash -c "ls -la && grep \"foo\" README.md"`,
+			want:   `ls -la && grep "foo" README.md`,
+			wantOK: true,
+		},
+		{
+			name:   "multiline script inside single quotes",
+			in:     "/bin/bash -lc 'git status &&\ngo test ./...'",
+			want:   "git status &&\ngo test ./...",
+			wantOK: true,
+		},
+		{
+			name:   "reject plain non-shell command",
+			in:     `git status`,
+			wantOK: false,
+		},
+		{
+			name:   "reject unquoted -c argument",
+			in:     `bash -c ls`,
+			wantOK: false,
+		},
+		{
+			name:   "reject trailing positional argument",
+			in:     `/bin/bash -lc 'git status' extra_arg`,
+			wantOK: false,
+		},
+		{
+			name:   "reject trailing && operator outside quotes",
+			in:     `/bin/bash -lc 'git status' && rm -rf /tmp/x`,
+			wantOK: false,
+		},
+		{
+			name:   "reject adjacent semicolon outside single quotes",
+			in:     `/bin/bash -lc 'git status';'rm -rf /tmp/x'`,
+			wantOK: false,
+		},
+		{
+			name:   "reject trailing pipe outside quotes",
+			in:     `bash -c "curl -s https://example.com" | sh`,
+			wantOK: false,
+		},
+		{
+			name:   "reject trailing redirect outside quotes",
+			in:     `/bin/sh -c 'echo hi' > /etc/passwd`,
+			wantOK: false,
+		},
+		{
+			name:   "reject outer dollar-paren command substitution in double quotes",
+			in:     `bash -lc "ls $(whoami)"`,
+			wantOK: false,
+		},
+		{
+			name:   "reject escaped backslash before dollar-paren in double quotes",
+			in:     `bash -lc "ls \\$(whoami)"`,
+			wantOK: false,
+		},
+		{
+			name:   "reject outer backticks in double quotes",
+			in:     "bash -c \"ls `id`\"",
+			wantOK: false,
+		},
+		{
+			name:   "reject unsupported shell flag",
+			in:     `bash -i 'git status'`,
+			wantOK: false,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, ok := UnwrapShellCommand(tc.in)
+			if ok != tc.wantOK {
+				t.Fatalf("UnwrapShellCommand(%q) ok = %v (got=%q), want %v", tc.in, ok, got, tc.wantOK)
+			}
+			if tc.wantOK && got != tc.want {
+				t.Fatalf("UnwrapShellCommand(%q) = %q, want %q", tc.in, got, tc.want)
+			}
+		})
+	}
+}

@@ -5,13 +5,14 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/raph687/NoHITL/internal/types"
 )
 
-func loadTestParser(t *testing.T) *Parser {
+func loadTestRules(t *testing.T) types.Rules {
 	t.Helper()
 	rulesPath := filepath.Join("..", "..", "internal", "config", "default_rules.json")
 	data, err := os.ReadFile(rulesPath)
@@ -22,9 +23,15 @@ func loadTestParser(t *testing.T) *Parser {
 	if err := json.Unmarshal(data, &rules); err != nil {
 		t.Fatalf("unmarshal default_rules.json: %v", err)
 	}
-	p, err := New(rules.Parser)
+	return rules
+}
+
+func loadTestParser(t *testing.T) *Parser {
+	t.Helper()
+	rules := loadTestRules(t)
+	p, err := NewForRules(rules, "")
 	if err != nil {
-		t.Fatalf("New(rules.Parser): %v", err)
+		t.Fatalf("NewForRules(rules): %v", err)
 	}
 	return p
 }
@@ -46,8 +53,8 @@ func TestParserScenariosCorpus(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadScenarios: %v", err)
 	}
-	if len(scenarios) < 32 {
-		t.Fatalf("expected at least 32 scenarios, got %d", len(scenarios))
+	if len(scenarios) < 50 {
+		t.Fatalf("expected at least 50 scenarios, got %d", len(scenarios))
 	}
 
 	for _, sc := range scenarios {
@@ -61,6 +68,16 @@ func TestParserScenariosCorpus(t *testing.T) {
 			}
 			if got == nil {
 				t.Fatalf("expected non-nil prompt for %s", sc.ID)
+			}
+			wantTarget := sc.ExpectedTarget
+			if wantTarget == "" {
+				wantTarget = "agy"
+			}
+			if got.Target != wantTarget {
+				t.Errorf("Target = %q, want %q", got.Target, wantTarget)
+			}
+			if len(sc.ExpectedApproveKeys) > 0 && !slices.Equal(got.ApproveKeys, sc.ExpectedApproveKeys) {
+				t.Errorf("ApproveKeys = %v, want %v", got.ApproveKeys, sc.ExpectedApproveKeys)
 			}
 			if got.Kind != sc.ExpectedKind {
 				t.Errorf("Kind = %q, want %q", got.Kind, sc.ExpectedKind)
@@ -232,5 +249,142 @@ func TestStandardContinuationsFallbackAndWorkerHierarchy(t *testing.T) {
 	}
 	if gotFB.Worker != "main" {
 		t.Fatalf("Worker = %q, want main", gotFB.Worker)
+	}
+}
+
+func TestTargetFilteringAndCustomTargetProfiles(t *testing.T) {
+	rules := loadTestRules(t)
+	if rules.Targets == nil {
+		rules.Targets = make(map[string]types.TargetProfile)
+	}
+	rules.Targets["gemini"] = types.TargetProfile{
+		ApproveKeys:     []string{"y"},
+		CommandPrefixes: []string{`(?i)^allow execution of:\s*'([^']+)'\?$`},
+		PromptTriggers:  []string{`(?i)^allow execution of:\s*'[^']+'\?$`},
+		OptionPatterns:  []string{`(?i)^\s*[●❯›>]?\s*1\.\s*yes,\s*allow`},
+	}
+
+	agyScreen := "Requesting permission for:\n   git status\n\nRun this command?\n> 1. Yes, run command\n  4. No, cancel\nesc to cancel\n"
+	claudeScreen := "────────────────────────────────────────────────────────────\n Bash command\n\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n git status\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n\n Do you want to proceed?\n ❯ 1. Yes\n   4. No\n\n tab to amend · esc to cancel\n"
+	codexScreen := "  Would you like to run the following command?\n\n  Environment: local\n\n  $ git status\n\n\n› 1. Yes, proceed (y)\n  3. No, and tell Codex what to do differently (esc)\n\n  Press enter to confirm or esc to cancel\n"
+	geminiScreen := "Allow execution of: 'git status'?\n● 1. Yes, allow once\n  2. No, cancel\n"
+	pane := types.Pane{Target: "dev:0.0", ID: "%1", Title: "bash", WindowName: "dev"}
+
+	autoParser, err := NewForRules(rules, "auto")
+	if err != nil {
+		t.Fatalf("NewForRules(auto): %v", err)
+	}
+	for _, tc := range []struct {
+		wantTarget string
+		screen     string
+		wantKey    string
+	}{
+		{"agy", agyScreen, "Enter"},
+		{"claude", claudeScreen, "Enter"},
+		{"codex", codexScreen, "Enter"},
+		{"gemini", geminiScreen, "y"},
+	} {
+		got := autoParser.Parse(pane, tc.screen)
+		if got == nil {
+			t.Fatalf("auto mode missed %s prompt", tc.wantTarget)
+		}
+		if got.Target != tc.wantTarget || got.Command != "git status" {
+			t.Fatalf("auto mode %s got target=%q cmd=%q", tc.wantTarget, got.Target, got.Command)
+		}
+		if len(got.ApproveKeys) == 0 || got.ApproveKeys[0] != tc.wantKey {
+			t.Fatalf("auto mode %s ApproveKeys = %v, want [%s]", tc.wantTarget, got.ApproveKeys, tc.wantKey)
+		}
+	}
+
+	for _, targetName := range []string{"claude", "codex", "agy", "gemini"} {
+		filtered, err := NewForRules(rules, targetName)
+		if err != nil {
+			t.Fatalf("NewForRules(%s): %v", targetName, err)
+		}
+		screens := map[string]string{
+			"agy":    agyScreen,
+			"claude": claudeScreen,
+			"codex":  codexScreen,
+			"gemini": geminiScreen,
+		}
+		for name, scr := range screens {
+			got := filtered.Parse(pane, scr)
+			if name == targetName {
+				if got == nil || got.Target != targetName {
+					t.Fatalf("target=%s expected match on %s screen, got %+v", targetName, name, got)
+				}
+			} else if got != nil {
+				t.Fatalf("target=%s should ignore %s screen, got %+v", targetName, name, got)
+			}
+		}
+	}
+
+	if _, err := NewForRules(rules, "nonexistent-cli"); err == nil {
+		t.Fatalf("expected error for unknown target profile")
+	}
+}
+
+func TestLiveProbedCLICaptures(t *testing.T) {
+	p := loadTestParser(t)
+	capturesPath := filepath.Join("..", "..", "testdata", "cli_captures.json")
+	raw, err := os.ReadFile(capturesPath)
+	if err != nil {
+		t.Fatalf("read cli_captures.json: %v", err)
+	}
+	var doc struct {
+		Captures []struct {
+			ID              string `json:"id"`
+			CLI             string `json:"cli"`
+			Kind            string `json:"kind"`
+			IsShellPrompt   bool   `json:"is_shell_prompt"`
+			ExpectedCommand string `json:"expected_command"`
+			ApproveKey      string `json:"verified_approve_key"`
+			CapturedPane    string `json:"captured_pane"`
+		} `json:"captures"`
+	}
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		t.Fatalf("unmarshal cli_captures.json: %v", err)
+	}
+	if len(doc.Captures) < 15 {
+		t.Fatalf("expected >= 15 captures in cli_captures.json, got %d", len(doc.Captures))
+	}
+
+	for _, capItem := range doc.Captures {
+		t.Run(capItem.ID, func(t *testing.T) {
+			pane := types.Pane{Target: "probe:0.0", ID: "%0", Title: capItem.CLI, WindowName: capItem.CLI}
+			got := p.Parse(pane, capItem.CapturedPane)
+			switch {
+			case capItem.IsShellPrompt:
+				if got == nil {
+					t.Fatalf("expected non-nil prompt for %s", capItem.ID)
+				}
+				if got.Target != capItem.CLI {
+					t.Errorf("Target = %q, want %q", got.Target, capItem.CLI)
+				}
+				if got.Command != capItem.ExpectedCommand {
+					t.Errorf("Command = %q, want %q", got.Command, capItem.ExpectedCommand)
+				}
+				if got.AmbiguousReason != "" {
+					t.Errorf("unexpected AmbiguousReason = %q", got.AmbiguousReason)
+				}
+				if capItem.ApproveKey != "" && !slices.Equal(got.ApproveKeys, []string{capItem.ApproveKey}) {
+					t.Errorf("ApproveKeys = %v, want [%s]", got.ApproveKeys, capItem.ApproveKey)
+				}
+			case capItem.Kind == "non_bash_tool":
+				if got == nil {
+					t.Fatalf("expected non-nil fail-safe prompt for non_bash_tool %s", capItem.ID)
+				}
+				if got.Target != capItem.CLI {
+					t.Errorf("Target = %q, want %q", got.Target, capItem.CLI)
+				}
+				if got.AmbiguousReason == "" {
+					t.Errorf("expected non-empty AmbiguousReason for non_bash_tool %s, got cmd=%q", capItem.ID, got.Command)
+				}
+			default:
+				if got != nil {
+					t.Fatalf("expected nil prompt for %s (kind=%s), got %+v", capItem.ID, capItem.Kind, got)
+				}
+			}
+		})
 	}
 }

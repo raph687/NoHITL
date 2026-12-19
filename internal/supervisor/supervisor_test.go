@@ -622,3 +622,115 @@ func TestAIProviderAndModelOverrides(t *testing.T) {
 		}
 	})
 }
+
+func TestMultiCLITargetAutoModeFilteringAndCustomApproveKeys(t *testing.T) {
+	now := time.Date(2026, 12, 19, 12, 0, 0, 0, time.UTC)
+
+	claudeScreen := "────────────────────────────────────────────────────────────\n Bash command\n\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n git status\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n\n Do you want to proceed?\n ❯ 1. Yes\n   4. No\n\n tab to amend · esc to cancel\n"
+	codexScreen := "  Would you like to run the following command?\n\n  Environment: local\n\n  $ /bin/bash -lc 'git status && go test ./...'\n\n\n› 1. Yes, proceed (y)\n  3. No, and tell Codex what to do differently (esc)\n\n  Press enter to confirm or esc to cancel\n"
+	swarmScreen := swarmPromptScreen("worker-1", `Bash(pwd)`)
+
+	t.Run("auto mode supervises mixed claude codex and agy swarm panes with per-target approve_keys", func(t *testing.T) {
+		tm := newFakeTmux()
+		tm.panes = []types.Pane{
+			{Target: "dev:0.0", ID: "%0", Title: "claude", WindowName: "claude", SessionKey: "$1:1"},
+			{Target: "dev:0.1", ID: "%1", Title: "codex", WindowName: "codex", SessionKey: "$1:1"},
+			{Target: "dev:0.2", ID: "%2", Title: "agy", WindowName: "agy", SessionKey: "$1:1"},
+		}
+		tm.captures["dev:0.0"] = claudeScreen
+		tm.captures["dev:0.1"] = codexScreen
+		tm.captures["dev:0.2"] = swarmScreen
+
+		rules, err := config.EmbeddedRules()
+		if err != nil {
+			t.Fatal(err)
+		}
+		rules.Tmux.BeepOnHumanReview = false
+		codexProf := rules.Targets["codex"]
+		codexProf.ApproveKeys = []string{"y"}
+		rules.Targets["codex"] = codexProf
+
+		var out bytes.Buffer
+		sup, err := New(Options{
+			Rules:           &rules,
+			CachePath:       filepath.Join(t.TempDir(), "cache.json"),
+			SessionOverride: "dev",
+			Tmux:            tm,
+			Analyzer:        &fakeAnalyzer{},
+			Out:             &out,
+			Now:             func() time.Time { return now },
+		})
+		if err != nil {
+			t.Fatalf("New(auto): %v", err)
+		}
+		if sup.Target() != "auto" {
+			t.Fatalf("sup.Target() = %q, want auto", sup.Target())
+		}
+
+		if err := sup.PollOnce(context.Background()); err != nil {
+			t.Fatalf("PollOnce: %v", err)
+		}
+		sent := tm.sentCalls()
+		if len(sent) != 3 {
+			t.Fatalf("expected 3 approvals across mixed panes, got %+v", sent)
+		}
+		if sent[0].target != "dev:0.0" || !slices.Equal(sent[0].keys, []string{"Enter"}) {
+			t.Fatalf("claude pane send = %+v, want dev:0.0 [Enter]", sent[0])
+		}
+		if sent[1].target != "dev:0.1" || !slices.Equal(sent[1].keys, []string{"y"}) {
+			t.Fatalf("codex pane send = %+v, want dev:0.1 [y]", sent[1])
+		}
+		if sent[2].target != "dev:0.2" || !slices.Equal(sent[2].keys, []string{"C-k"}) {
+			t.Fatalf("agy swarm pane send = %+v, want dev:0.2 [C-k]", sent[2])
+		}
+	})
+
+	t.Run("explicit TargetOverride claude approves claude pane and ignores codex pane", func(t *testing.T) {
+		tm := newFakeTmux()
+		tm.panes = []types.Pane{
+			{Target: "dev:0.0", ID: "%0", Title: "claude", WindowName: "claude", SessionKey: "$1:1"},
+			{Target: "dev:0.1", ID: "%1", Title: "codex", WindowName: "codex", SessionKey: "$1:1"},
+		}
+		tm.captures["dev:0.0"] = claudeScreen
+		tm.captures["dev:0.1"] = codexScreen
+
+		sup, _, _, _ := newTestSupervisor(t, tm, &fakeAnalyzer{}, func() time.Time { return now }, false, false)
+		_ = sup
+
+		rules, _ := config.EmbeddedRules()
+		rules.Tmux.BeepOnHumanReview = false
+		filteredSup, err := New(Options{
+			Rules:           &rules,
+			CachePath:       filepath.Join(t.TempDir(), "cache.json"),
+			SessionOverride: "dev",
+			TargetOverride:  "claude",
+			Tmux:            tm,
+			Out:             &bytes.Buffer{},
+			Now:             func() time.Time { return now },
+		})
+		if err != nil {
+			t.Fatalf("New(target=claude): %v", err)
+		}
+		if filteredSup.Target() != "claude" {
+			t.Fatalf("filteredSup.Target() = %q, want claude", filteredSup.Target())
+		}
+		if err := filteredSup.PollOnce(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		sent := tm.sentCalls()
+		if len(sent) != 1 || sent[0].target != "dev:0.0" {
+			t.Fatalf("expected only claude pane dev:0.0 approved, got %+v", sent)
+		}
+	})
+
+	t.Run("unknown target returns error", func(t *testing.T) {
+		if _, err := New(Options{
+			CachePath:      filepath.Join(t.TempDir(), "cache.json"),
+			TargetOverride: "unknown-target",
+			Tmux:           newFakeTmux(),
+			Out:            &bytes.Buffer{},
+		}); err == nil {
+			t.Fatalf("expected error on unknown target")
+		}
+	})
+}

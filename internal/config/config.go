@@ -117,6 +117,15 @@ func mergeRules(embedded types.Rules, savePath string, data []byte) (types.Rules
 		rules.AI.Command = []string{}
 	}
 
+	if strings.TrimSpace(rules.Target) == "" {
+		rules.Target = embedded.Target
+	}
+	mergedTargets, err := mergeTargets(embedded.Targets, rawKeys, rules)
+	if err != nil {
+		return types.Rules{}, "", fmt.Errorf("%s: %w", savePath, err)
+	}
+	rules.Targets = mergedTargets
+
 	rules.ProtectedPatterns = unionStrings(embedded.ProtectedPatterns, overlay.ProtectedPatterns)
 
 	if rules.InheritDefaultSafe == nil || *rules.InheritDefaultSafe {
@@ -191,6 +200,82 @@ func decodeObject(data []byte, target any) error {
 		return errors.New("expected JSON object")
 	}
 	return json.Unmarshal(trimmed, target)
+}
+
+func mergeTargets(base map[string]types.TargetProfile, rawKeys map[string]json.RawMessage, rules types.Rules) (map[string]types.TargetProfile, error) {
+	out := make(map[string]types.TargetProfile, len(base))
+	for k, v := range base {
+		out[k] = cloneTargetProfile(v)
+	}
+
+	var agyTargetRaw map[string]json.RawMessage
+	if rawTargets, ok := rawKeys["targets"]; ok {
+		var rawMap map[string]json.RawMessage
+		if err := decodeObject(rawTargets, &rawMap); err != nil {
+			return nil, fmt.Errorf("targets: %w", err)
+		}
+		for name, rawProf := range rawMap {
+			prof := out[name]
+			if err := decodeObject(rawProf, &prof); err != nil {
+				return nil, fmt.Errorf("targets.%s: %w", name, err)
+			}
+			out[name] = cloneTargetProfile(prof)
+			if name == "agy" {
+				_ = decodeObject(rawProf, &agyTargetRaw)
+			}
+		}
+	}
+
+	if rawTmux, ok := rawKeys["tmux"]; ok {
+		var tmuxFields map[string]json.RawMessage
+		if decodeObject(rawTmux, &tmuxFields) == nil {
+			agy := out["agy"]
+			if _, hasApprove := tmuxFields["approve_keys"]; hasApprove {
+				if _, agyHas := agyTargetRaw["approve_keys"]; !agyHas {
+					agy.ApproveKeys = slices.Clone(rules.Tmux.ApproveKeys)
+				}
+			}
+			if _, hasSwarm := tmuxFields["swarm_approve_keys"]; hasSwarm {
+				if _, agyHas := agyTargetRaw["swarm_approve_keys"]; !agyHas {
+					agy.SwarmApproveKeys = slices.Clone(rules.Tmux.SwarmApproveKeys)
+				}
+			}
+			out["agy"] = agy
+		}
+	}
+
+	if rawParser, ok := rawKeys["parser"]; ok {
+		var parserFields map[string]json.RawMessage
+		if decodeObject(rawParser, &parserFields) == nil {
+			agy := out["agy"]
+			if _, hasPref := parserFields["command_prefixes"]; hasPref {
+				if _, agyHas := agyTargetRaw["command_prefixes"]; !agyHas {
+					agy.CommandPrefixes = slices.Clone(rules.Parser.CommandPrefixes)
+				}
+			}
+			if _, hasTrig := parserFields["prompt_triggers"]; hasTrig {
+				if _, agyHas := agyTargetRaw["prompt_triggers"]; !agyHas {
+					agy.PromptTriggers = slices.Clone(rules.Parser.PromptTriggers)
+				}
+			}
+			out["agy"] = agy
+		}
+	}
+
+	return out, nil
+}
+
+func cloneTargetProfile(p types.TargetProfile) types.TargetProfile {
+	p.ApproveKeys = slices.Clone(p.ApproveKeys)
+	p.SwarmApproveKeys = slices.Clone(p.SwarmApproveKeys)
+	p.ShellHeaders = slices.Clone(p.ShellHeaders)
+	p.NonShellHeaders = slices.Clone(p.NonShellHeaders)
+	p.CommandPrefixes = slices.Clone(p.CommandPrefixes)
+	p.PromptTriggers = slices.Clone(p.PromptTriggers)
+	p.OptionPatterns = slices.Clone(p.OptionPatterns)
+	p.FooterPatterns = slices.Clone(p.FooterPatterns)
+	p.WorkerPatterns = slices.Clone(p.WorkerPatterns)
+	return p
 }
 
 func unionStrings(base, extra []string) []string {

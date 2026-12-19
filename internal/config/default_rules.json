@@ -22,7 +22,7 @@
       "(?i)(allow|approve|permit|confirm|run)\\s+(this\\s+)?(command|tool|action|shell)",
       "(?i)\\b(yes,\\s*run command|allow once|allow always|yes,\\s*allow|approve command)\\b",
       "(?i)\\[\\s*y\\s*/\\s*n\\s*\\]|\\(\\s*y\\s*/\\s*n\\s*\\)",
-      "(?i)^\\s*(?:[\u276f\u203a>\u25cf]\\s*)?(?:1\\.\\s*)?(?:allow|yes|approve)\\b"
+      "(?i)^\\s*(?:[\u276f\u203a>\u25cf]\\s*(?:1\\.\\s*)?|1\\.\\s+)(?:allow|yes|approve)\\b"
     ],
     "truncation_markers": [
       "...",
@@ -33,7 +33,7 @@
     "worker_patterns": [
       "(?i)\\b(?:worker|agent|swarm)\\s*[:#\\-\\[]\\s*([a-zA-Z0-9._-]+)",
       "(?i)^\\s*([a-zA-Z0-9._-]+)\\s+(?:is\\s+)?requesting\\s+permission\\b",
-      "@([a-z0-9][a-z0-9_-]{1,23})\\b"
+      "(?:^|\\s)@([a-z0-9][a-z0-9_-]{1,23})(?:\\s|$|[,.:;!?\\)\\]])"
     ]
   },
   "protected_patterns": [
@@ -109,6 +109,76 @@
     "^codex\\s+review(?:\\s+[^|;&><$`]+)?$",
     "^make\\s+(?:lint|test|check|build)[\\w-]*(?:\\s+[^|;&><$`]+)?$"
   ],
+  "target": "auto",
+  "targets": {
+    "agy": {
+      "approve_keys": [
+        "Enter"
+      ],
+      "swarm_approve_keys": [
+        "C-k"
+      ],
+      "enable_swarm": true,
+      "command_prefixes": [
+        "(?i)^\\s*(?:command|cmd|run|bash|shell|exec)\\s*:\\s*(.+)$",
+        "^\\s*[\u2502|]?\\s*\\$\\s+(.+)$"
+      ],
+      "prompt_triggers": [
+        "(?i)^run this command\\??$",
+        "(?i)(allow|approve|permit|confirm|run)\\s+(this\\s+)?(command|tool|action|shell)",
+        "(?i)\\b(yes,\\s*run command|allow once|allow always|yes,\\s*allow|approve command)\\b",
+        "(?i)\\[\\s*y\\s*/\\s*n\\s*\\]|\\(\\s*y\\s*/\\s*n\\s*\\)"
+      ]
+    },
+    "claude": {
+      "approve_keys": [
+        "Enter"
+      ],
+      "unwrap_shell": true,
+      "shell_headers": [
+        "(?i)^(?:bash|powershell|shell)\\s+command$"
+      ],
+      "non_shell_headers": [
+        "(?i)^(?:(?:edit|create|write|read|delete)\\s+file|webfetch|fetch|mcp\\b|notebookedit|tool\\b).*"
+      ],
+      "command_block_start": "^[\\s\u254c\u254d\u2504\u2505\u2508\u2509]{8,}$",
+      "command_block_end": "^[\\s\u254c\u254d\u2504\u2505\u2508\u2509]{8,}$",
+      "prompt_triggers": [
+        "(?i)^do you want to .+\\?$"
+      ],
+      "option_patterns": [
+        "(?i)^\\s*(?:[\u276f\u203a>\u25cf\u2022*]\\s*)?1[.)]\\s*yes\\b"
+      ],
+      "footer_patterns": [
+        "(?i)esc\\s+to\\s+cancel"
+      ]
+    },
+    "codex": {
+      "approve_keys": [
+        "Enter"
+      ],
+      "unwrap_shell": true,
+      "multiline_commands": true,
+      "shell_headers": [
+        "(?i)^would you like to run the following command\\?$"
+      ],
+      "non_shell_headers": [
+        "(?i)^would you like to .+\\?$"
+      ],
+      "command_prefixes": [
+        "^\\s*\\$\\s+(.+)$"
+      ],
+      "prompt_triggers": [
+        "(?i)^\\s*[\u276f\u203a>\u25cf]?\\s*1\\.\\s*yes,\\s*proceed\\b"
+      ],
+      "option_patterns": [
+        "(?i)^\\s*(?:[\u276f\u203a>\u25cf]\\s*)?[1-9][.)]\\s*(?:yes|no)\\b"
+      ],
+      "footer_patterns": [
+        "(?i)press\\s+enter\\s+to\\s+confirm\\s+or\\s+esc\\s+to\\s+cancel"
+      ]
+    }
+  },
   "tmux": {
     "approve_keys": [
       "Enter"

@@ -106,6 +106,18 @@ func BuildPrefixRegex(tokens []string, prefixLen int) (string, string) {
 }
 
 func (c *Classifier) MatchesProtected(cmd string) (string, bool) {
+	if pat, ok := c.matchesProtectedSingle(cmd); ok {
+		return pat, true
+	}
+	if inner, ok := parser.UnwrapShellCommand(cmd); ok {
+		if pat, ok := c.matchesProtectedSingle(inner); ok {
+			return pat, true
+		}
+	}
+	return "", false
+}
+
+func (c *Classifier) matchesProtectedSingle(cmd string) (string, bool) {
 	norm := parser.NormalizeCommand(cmd)
 	for _, rule := range c.protectedRes {
 		if rule.rx.MatchString(norm) {
@@ -113,6 +125,15 @@ func (c *Classifier) MatchesProtected(cmd string) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+func (c *Classifier) matchesPromptProtected(prompt types.Prompt, normCmd string) (string, bool) {
+	if prompt.RawCommand != "" {
+		if pat, ok := c.MatchesProtected(prompt.RawCommand); ok {
+			return pat, true
+		}
+	}
+	return c.MatchesProtected(normCmd)
 }
 
 func (c *Classifier) Classify(ctx context.Context, prompt types.Prompt) types.Classification {
@@ -135,7 +156,7 @@ func (c *Classifier) Classify(ctx context.Context, prompt types.Prompt) types.Cl
 		}
 	}
 
-	if pat, ok := c.MatchesProtected(normCmd); ok {
+	if pat, ok := c.matchesPromptProtected(prompt, normCmd); ok {
 		return types.Classification{
 			Decision:  types.DecisionReview,
 			Source:    types.SourceProtected,
@@ -195,7 +216,7 @@ func (c *Classifier) Classify(ctx context.Context, prompt types.Prompt) types.Cl
 	}
 
 	// Re-check protected rules so an AI result can never bypass them.
-	if _, ok := c.MatchesProtected(normCmd); ok {
+	if _, ok := c.matchesPromptProtected(prompt, normCmd); ok {
 		return types.Classification{
 			Decision:  types.DecisionReview,
 			Source:    types.SourceProtected,

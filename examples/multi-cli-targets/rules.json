@@ -1,0 +1,29 @@
+{
+  "target": "auto",
+  "targets": {
+    "codex": {
+      "approve_keys": ["y"]
+    },
+    "gemini": {
+      "approve_keys": ["Enter"],
+      "unwrap_shell": true,
+      "shell_headers": [
+        "(?i)^shell command execution$"
+      ],
+      "non_shell_headers": [
+        "(?i)^allow execution of mcp tool\\b.*"
+      ],
+      "command_prefixes": [
+        "^\\s*\\$\\s+(.+)$",
+        "(?i)^\\s*command\\s*:\\s*(.+)$"
+      ],
+      "prompt_triggers": [
+        "(?i)^allow execution of:\\s*'.+'\\?$",
+        "(?i)^\\s*[\u276f\u203a>\u25cf]?\\s*(?:1\\.\\s*)?yes,\\s*allow once\\b"
+      ],
+      "option_patterns": [
+        "(?i)^\\s*(?:[\u276f\u203a>\u25cf]\\s*)?(?:[1-9][.)]\\s*)?(?:yes,\\s*allow|no,\\s*suggest)\\b"
+      ]
+    }
+  }
+}

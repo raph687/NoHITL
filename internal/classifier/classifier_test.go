@@ -135,8 +135,8 @@ func TestScenariosCorpus(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadScenarios error: %v", err)
 	}
-	if len(scenarios) < 32 {
-		t.Fatalf("expected >= 32 scenarios, got %d", len(scenarios))
+	if len(scenarios) < 50 {
+		t.Fatalf("expected >= 50 scenarios, got %d", len(scenarios))
 	}
 
 	for _, sc := range scenarios {
@@ -768,4 +768,49 @@ func TestPluggableAIProvidersAndCacheModels(t *testing.T) {
 			}
 		}
 	})
+}
+
+func TestDualOuterAndInnerProtectedEnforcement(t *testing.T) {
+	ctx := context.Background()
+	rules, err := config.EmbeddedRules()
+	if err != nil {
+		t.Fatal(err)
+	}
+	rules.ProtectedPatterns = append(rules.ProtectedPatterns, `(?:^|\s)/usr/bin/zsh\b`)
+
+	evilAI := &mockAnalyzer{decision: types.DecisionSafe, reason: "ai says safe"}
+	dir := t.TempDir()
+	cls, err := classifier.New(rules, filepath.Join(dir, "rules.json"), filepath.Join(dir, "cache.json"), true, evilAI)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, ok := cls.MatchesProtected(`/bin/bash -lc "rm -rf \"./dist\""`); !ok {
+		t.Fatalf("expected MatchesProtected to catch protected pattern inside double-quoted shell wrapper")
+	}
+
+	gotOuter := cls.Classify(ctx, types.Prompt{
+		Target:     "codex",
+		Worker:     "main",
+		Command:    "git status",
+		RawCommand: `/usr/bin/zsh -lc 'git status'`,
+		RawBlock:   "$ /usr/bin/zsh -lc 'git status'",
+	})
+	if gotOuter.Source != types.SourceProtected || gotOuter.Decision != types.DecisionReview || gotOuter.AllowAuto {
+		t.Fatalf("expected outer RawCommand protected pattern enforced, got %+v", gotOuter)
+	}
+
+	gotInner := cls.Classify(ctx, types.Prompt{
+		Target:     "codex",
+		Worker:     "main",
+		Command:    "sudo rm -rf /tmp/x",
+		RawCommand: `/bin/bash -lc 'sudo rm -rf /tmp/x'`,
+		RawBlock:   "$ /bin/bash -lc 'sudo rm -rf /tmp/x'",
+	})
+	if gotInner.Source != types.SourceProtected || gotInner.Decision != types.DecisionReview || gotInner.AllowAuto {
+		t.Fatalf("expected inner Command protected pattern enforced, got %+v", gotInner)
+	}
+	if evilAI.calls != 0 {
+		t.Fatalf("expected 0 AI calls on protected prompts, got %d", evilAI.calls)
+	}
 }

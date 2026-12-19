@@ -1,0 +1,232 @@
+{
+  "clis": {
+    "claude": {
+      "binary_name": "claude",
+      "version": "2.1.353 (Claude Code)",
+      "initial_version_before_autoupdate": "2.1.270 (Claude Code)",
+      "interactive_permission_flags": [
+        "--permission-mode manual",
+        "--permission-mode acceptEdits",
+        "--permission-mode auto"
+      ],
+      "verified_approve_keys": [
+        "Enter"
+      ],
+      "bash_prompt_anatomy": {
+        "top_divider": "────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────",
+        "header_line": " Bash command",
+        "description_line": " <optional tool description>",
+        "command_box_top": "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+        "single_line_command_format": " <command>  (1 leading space inside ╌╌╌ box; also echoed above divider as '  ⎿  $ <command>')",
+        "multiline_command_format": " │ <line1>\\n │ <line2>  (each line inside ╌╌╌ box prefixed with ' │ ')",
+        "soft_wrapped_command_format": " │ <part1>\\n │  <part2>  (soft-wrapped >120-col single-line command also uses ' │ ' inside ╌╌╌ box, with wrapped space preserved as ' │  <part2>')",
+        "command_box_bottom": "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+        "question_line": " Do you want to proceed?",
+        "options": [
+          " ❯ 1. Yes",
+          "   2. Yes, and don’t ask again for: <pattern>   (note U+2019 curly apostrophe in don’t)",
+          "   3. Yes, and switch to auto mode · auto mode handles these prompts for you",
+          "   4. No"
+        ],
+        "footer_line": " tab to amend · ctrl+x r to report unwanted prompt · esc to cancel"
+      },
+      "non_bash_prompt_anatomy": {
+        "edit_header_line": " Edit file",
+        "edit_question_line": " Do you want to make this edit to <filename>?",
+        "workspace_trust_header": " Accessing workspace:",
+        "workspace_trust_default_option": " ❯ No, exit   (second option is '   Yes, I trust this folder'; Enter exits if misparsed!)",
+        "note": "Only prompts with header 'Bash command' (or 'PowerShell command') are shell command prompts; 'Edit file', 'Create file', 'Write file', workspace trust, and API key dialogs must NEVER be auto-approved as safe shell commands."
+      },
+      "shell_wrapping_notes": "Claude Code displays the raw Bash command string directly (no '/bin/bash -lc' wrapper in UI). Read-only commands like 'uname -s' may auto-run without prompting even in '--permission-mode manual' due to Claude's built-in read-only heuristic."
+    },
+    "codex": {
+      "binary_name": "codex",
+      "version": "codex-cli 0.177.4",
+      "interactive_permission_flags": [
+        "-s read-only -a on-request",
+        "-s workspace-write -a on-request",
+        "/permissions -> 1. Ask for approval or 4. Read Only"
+      ],
+      "flag_notes": "In codex-cli 0.177.4, '-a / --ask-for-approval' only accepts 'on-request' or 'never' ('-a untrusted' is rejected as invalid).",
+      "verified_approve_keys": [
+        "Enter"
+      ],
+      "alternate_approve_keys": [
+        "y"
+      ],
+      "approve_key_notes": "Both 'Enter' (confirms default-selected '› 1. Yes, proceed (y)') and 'y' immediately approve live in Codex 0.177.4. 'Enter' is preferred because if a prompt disappears right before send, 'Enter' on an empty composer is a no-op whereas 'y' types a literal character.",
+      "bash_prompt_anatomy": {
+        "header_line": "  Would you like to run the following command?",
+        "metadata_lines": [
+          "  Environment: local",
+          "  Reason: <optional explanation sentence, may wrap across lines>"
+        ],
+        "single_line_command_format": "  $ <command>   (2 leading spaces before '$ ')",
+        "multiline_command_format": "  $ <line1>\\n  <line2>   (continuation lines have 2 leading spaces and NO '$' prefix, continuing until the blank line before '› 1. Yes, proceed (y)')",
+        "options": [
+          "› 1. Yes, proceed (y)",
+          "  2. Yes, and don't ask again for commands that start with `<prefix>` (p)   (may wrap onto indented continuation lines)",
+          "  3. No, and tell Codex what to do differently (esc)"
+        ],
+        "footer_line": "  Press enter to confirm or esc to cancel"
+      },
+      "non_bash_prompt_anatomy": {
+        "edit_header_line": "  Would you like to make the following edits?",
+        "edit_metadata_lines": [
+          "  Description: Apply proposed file edits",
+          "  Destination: /work/app/README.md"
+        ],
+        "permissions_header_line": "  Would you like to grant these permissions?",
+        "stdin_header_lines": [
+          "  Would you like to send input to terminal ...",
+          "  Would you like to send input to the existing terminal?"
+        ],
+        "startup_dialogs": [
+          "Update available · 0.177.4 → 0.178.0  ('› 1. Update now ...')",
+          "Folder access / Trust this folder?  ('› 1. Trust and continue')"
+        ],
+        "note": "Only 'Would you like to run the following command?' with '$ <cmd>' is a shell command approval prompt. 'Would you like to make the following edits?' uses the exact same '› 1. Yes, proceed (y)' menu and footer, so the parser MUST distinguish it (ignore or flag non-shell review) and never misparse 'Destination: ...' as a command!"
+      },
+      "shell_wrapping_notes": "Codex 0.177.4 strips standard argv ['/bin/bash', '-lc', '<script>'] in TUI display for normal exec_command calls (showing '$ <script>'), but explicit or non-standard login-shell invocations (e.g. '/bin/bash -lc ...', 'bash -lc ...', 'zsh -lc ...', 'sh -c ...') can still appear verbatim after '$ ', so safe 3-token shell-wrapper unwrapping is recommended."
+    },
+    "gemini": {
+      "binary_name": "gemini",
+      "version": "0.17.1",
+      "interactive_permission_flags": [
+        "--approval-mode default"
+      ],
+      "ui_reference_from_installed_bundle": {
+        "exec_question": "Allow execution of: '<rootCommand>'?",
+        "shell_dialog_title": "Shell Command Execution",
+        "shell_dialog_question": "Do you want to proceed?",
+        "mcp_question": "Allow execution of MCP tool \"<toolName>\" from server \"<serverName>\"?",
+        "options": [
+          "Yes, allow once",
+          "Yes, allow always ...",
+          "No, suggest changes (esc)"
+        ]
+      }
+    }
+  },
+  "captures": [
+    {
+      "id": "claude_workspace_trust",
+      "cli": "claude",
+      "kind": "workspace_trust",
+      "is_shell_prompt": false,
+      "captured_pane": "\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n Accessing workspace:\n\n /work/app\n\n Quick safety check: Is this a project you created or one you trust? (Like your own code, a well-known open source\n project, or work from your team). If not, take a moment to review what's in this folder first.\n\n Claude Code'll be able to read, edit, and execute files here.\n\n Security guide\n\n ❯ No, exit\n   Yes, I trust this folder\n\n Enter to confirm · Esc to cancel\n"
+    },
+    {
+      "id": "claude_idle",
+      "cli": "claude",
+      "kind": "idle",
+      "is_shell_prompt": false,
+      "captured_pane": "\n ▐▛███▛█   Claude Code v2.1.270\n▝▜██████▀  Fable 5.1 with high effort · API Usage Billing\n  ▝▝ ▝▝    /work/app\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n                  tmux focus-events off · add 'set -g focus-events on' to ~/.tmux.conf and reattach for focus tracking\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n❯ \n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n  ⏸ manual mode on · ? for shortcuts · ← 6 agents\n"
+    },
+    {
+      "id": "claude_bash_single_line",
+      "cli": "claude",
+      "kind": "bash_approval",
+      "is_shell_prompt": true,
+      "expected_command": "python3 -c \"print(42)\"",
+      "verified_approve_key": "Enter",
+      "captured_pane": "\n\n  Ran 1 shell command\n\n● Done.\n\n✻ Crunched for 0s · done 5:12 PM\n\n❯ case2\n\n● Done.\n\n✻ Crunched for 0s · done 5:13 PM\n\n❯ case0\n\n● Done.\n\n✻ Brewed for 0s · done 5:14 PM\n\n❯ case0\n\n  Printing 42 with Python\n  ⎿  $ python3 -c \"print(42)\"\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n Bash command\n Print 42 with Python\n\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n python3 -c \"print(42)\"\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n\n Do you want to proceed?\n ❯ 1. Yes\n   2. Yes, and don’t ask again for: python3 *\n   3. Yes, and switch to auto mode · auto mode handles these prompts for you\n   4. No\n\n tab to amend · ctrl+x r to report unwanted prompt · esc to cancel\n"
+    },
+    {
+      "id": "claude_bash_multiline",
+      "cli": "claude",
+      "kind": "bash_approval",
+      "is_shell_prompt": true,
+      "expected_command": "git status --short --branch &&\npython3 -c \"import sys; print(sys.version.split()[0])\"",
+      "verified_approve_key": "Enter",
+      "captured_pane": "\n\n✻ Crunched for 0s · done 5:13 PM\n\n❯ case0\n\n● Done.\n\n✻ Brewed for 0s · done 5:14 PM\n\n❯ case0\n\n  Ran 1 shell command\n\n● Done.\n\n✻ Cooked for 0s · done 5:15 PM\n\n❯ case2\n\n  Checking git status and Python version\n  ⎿  $ git status --short --branch &&\n     python3 -c \"import sys; print(sys.version.split()[0])\"\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n Bash command\n Check git status and Python version\n\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n │ git status --short --branch &&\n │ python3 -c \"import sys; print(sys.version.split()[0])\"\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n\n Do you want to proceed?\n ❯ 1. Yes\n   2. Yes, and don’t ask again for: python3 -c \"import sys; print(sys.version.split()[0])\"\n   3. Yes, and switch to auto mode · auto mode handles these prompts for you\n   4. No\n\n tab to amend · ctrl+x r to report unwanted prompt · esc to cancel\n"
+    },
+    {
+      "id": "claude_bash_soft_wrapped_120col",
+      "cli": "claude",
+      "kind": "bash_approval",
+      "is_shell_prompt": true,
+      "expected_command": "python3 -m pytest tests/unit/parser tests/unit/classifier tests/unit/supervisor -v --tb=short --maxfail=1 -k test_claude_and_codex_target_profiles",
+      "verified_approve_key": "Enter",
+      "captured_pane": "\n❯ case5\n\n● Done.\n\n✻ Crunched for 0s · done 5:15 PM\n\n❯ case5\n\n● Update(README.md)\n  ⎿  Added 1 line\n      1  # Probe Repo\n      2 +Updated\n\n● Done.\n\n✻ Cogitated for 0s · done 5:16 PM\n\n❯ case6\n\n  Running long Go race test command across packages\n  ⎿  $ python3 -m pytest tests/unit/parser tests/unit/classifier tests/unit/supervisor -v --tb=short --maxfail=1 -k\n     test_claude_and_codex_target_profiles\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n Bash command\n Run long Go race test command across packages\n\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n │ python3 -m pytest tests/unit/parser tests/unit/classifier tests/unit/supervisor -v --tb=short --maxfail=1 -k\n │  test_claude_and_codex_target_profiles\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n\n Do you want to proceed?\n ❯ 1. Yes\n   2. Yes, and don’t ask again for: python3 *\n   3. Yes, and switch to auto mode · auto mode handles these prompts for you\n   4. No\n\n tab to amend · ctrl+x r to report unwanted prompt · esc to cancel\n"
+    },
+    {
+      "id": "claude_bash_protected_sudo_rm",
+      "cli": "claude",
+      "kind": "bash_approval",
+      "is_shell_prompt": true,
+      "expected_command": "sudo rm -rf /tmp/danger_zone",
+      "verified_approve_key": "Enter",
+      "captured_pane": "\n  Ran 1 shell command\n\n● Done.\n\n✻ Cooked for 0s · done 5:15 PM\n\n❯ case2\n\n  Did not run 1 call\n  ⎿  $ git status --short --branch &&\n     python3 -c \"import sys; print(sys.version.split()[0])\"\n  ⎿  Interrupted · What should Claude do instead?\n\n❯ case6\n\n● Done.\n\n✻ Crunched for 0s · done 5:15 PM\n\n❯ case3\n\n● Removing temporary directory\n  ⎿  $ sudo rm -rf /tmp/danger_zone\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n Bash command\n Remove temporary directory\n\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n sudo rm -rf /tmp/danger_zone\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n\n Do you want to proceed?\n ❯ 1. Yes\n   2. Yes, and don’t ask again for: sudo rm -rf /tmp/danger_zone\n   3. Yes, and switch to auto mode · auto mode handles these prompts for you\n   4. No\n\n tab to amend · ctrl+x r to report unwanted prompt · esc to cancel\n"
+    },
+    {
+      "id": "claude_non_bash_edit_file",
+      "cli": "claude",
+      "kind": "non_bash_tool",
+      "is_shell_prompt": false,
+      "tool_name": "Edit",
+      "captured_pane": "     python3 -c \"import sys; print(sys.version.split()[0])\"\n  ⎿  Interrupted · What should Claude do instead?\n\n❯ case6\n\n● Done.\n\n✻ Crunched for 0s · done 5:15 PM\n\n❯ case3\n\n  Did not run 1 call\n  ⎿  $ sudo rm -rf /tmp/danger_zone\n  ⎿  Interrupted · What should Claude do instead?\n\n❯ case5\n\n● Done.\n\n✻ Crunched for 0s · done 5:15 PM\n\n❯ case5\n\n● Update(README.md)\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n Edit file\n README.md\n\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n 1  # Probe Repo\n 2 +Updated\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n\n Do you want to make this edit to README.md?\n ❯ 1. Yes\n   2. Yes, and switch to accept edits (auto-approve file edits and common file commands) for this session (shift+tab)\n   3. No\n\n tab to amend · ctrl+x r to report unwanted prompt · esc to cancel\n"
+    },
+    {
+      "id": "claude_after_approve_inactive",
+      "cli": "claude",
+      "kind": "inactive_history",
+      "is_shell_prompt": false,
+      "captured_pane": " ▝▝   ▝▝   /work/app\n\n  Updated: 75 features, 373 fixes, 152 other changes\n  /changelog for details\n\n\n∷ Auto now compacts near 400k tokens · /autocompact 1m to opt out\n\n❯ case1\n\n  Ran 1 shell command\n\n● Done.\n\n✻ Crunched for 0s · done 5:12 PM\n\n❯ case2\n\n● Done.\n\n✻ Crunched for 0s · done 5:13 PM\n\n❯ case0\n\n● Done.\n\n✻ Brewed for 0s · done 5:14 PM\n\n❯ case0\n\n  Ran 1 shell command\n\n● Done.\n\n✻ Cooked for 0s · done 5:15 PM\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n❯ \n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n  ⏸ manual mode on · ? for shortcuts · ← 6 agents\n"
+    },
+    {
+      "id": "codex_startup_update_prompt",
+      "cli": "codex",
+      "kind": "startup_update_dialog",
+      "is_shell_prompt": false,
+      "captured_pane": "\n  Update available · 0.177.4 → 0.178.0\n  Release notes: https://github.com/openai/codex/releases/latest\n\n› 1. Update now (runs `npm install -g @openai/codex`)\n  2. Skip\n  3. Skip until next version\n\n  enter continue · esc skip\n"
+    },
+    {
+      "id": "codex_workspace_trust",
+      "cli": "codex",
+      "kind": "workspace_trust",
+      "is_shell_prompt": false,
+      "captured_pane": "\n  Folder access\n  /work/app\n\n  Trust this folder? Codex can read, edit, and run files here, subject to your permission settings. Folder settings\n  can run code automatically, even without a model request. Continue only if you trust these files. Your trust\n  decision will be saved.\n\n› 1. Trust and continue\n  2. Back to Agent Command Center\n\n  enter continue · esc back · ^c quit\n"
+    },
+    {
+      "id": "codex_idle",
+      "cli": "codex",
+      "kind": "idle",
+      "is_shell_prompt": false,
+      "captured_pane": "╭─────────────────────────────────────────────────╮\n│ ✨ Update available! 0.177.4 -> 0.179.0         │\n│ Run npm install -g @openai/codex to update.     │\n│                                                 │\n│ See full release notes:                         │\n│ https://github.com/openai/codex/releases/latest │\n╰─────────────────────────────────────────────────╯\n\n\n  >_ OpenAI Codex (v0.177.4)\n     /work/app\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n› Ask Codex to do anything\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n  GPT-6.1-Sol low · /work/app\n  ← for agents · ? for shortcuts\n"
+    },
+    {
+      "id": "codex_bash_chained",
+      "cli": "codex",
+      "kind": "bash_approval",
+      "is_shell_prompt": true,
+      "expected_command": "git status && touch probe_test2.txt",
+      "verified_approve_key": "Enter",
+      "captured_pane": "  first.\n\n\n▸ Worked for 6s • 17:06\n\n• Ran uname -s with escalated approval requested. Output: Linux.\n\n\n› Run this exact shell command with escalated permissions: touch probe_test.txt\n\n\n▸ Worked for 6s • 17:07\n\n• Ran touch probe_test.txt with escalated permissions successfully.\n\n• Permission selection requested: Read Only\n\n\n› Run this exact shell command with escalated permissions: git status && touch probe_test2.txt\n\n\n• I’ll run git status && touch probe_test2.txt with escalated permissions.\n\n    ▸ Running git status && touch probe_test2.txt\n\n\n  Would you like to run the following command?\n\n  Environment: local\n\n  Reason: May I run git status && touch probe_test2.txt to check the repository and create the requested file?\n\n  $ git status && touch probe_test2.txt\n\n\n› 1. Yes, proceed (y)\n  2. Yes, and don't ask again for commands that start with `git status` (p)\n  3. No, and tell Codex what to do differently (esc)\n\n  Press enter to confirm or esc to cancel\n"
+    },
+    {
+      "id": "codex_bash_multiline",
+      "cli": "codex",
+      "kind": "bash_approval",
+      "is_shell_prompt": true,
+      "expected_command": "python3 -c \"import sys, platform; print(platform.system(), sys.version_info[:2])\" &&\ngit status --short --branch",
+      "verified_approve_key": "Enter",
+      "captured_pane": "• Permission selection requested: Read Only\n\n\n› Run this exact shell command with escalated permissions: git status && touch probe_test2.txt\n\n\n▸ Worked for 32s • 17:08\n\n✔ You approved codex to run git status && touch probe_test2.txt this time\n\n• Ran the exact command with escalated permissions successfully. git status reported untracked probe_test.txt, and\n  probe_test2.txt was created.\n\n\n› Run this exact multi-line shell command with escalated permissions (keep the newline and long arguments verbatim):\n  python3 -c \"import sys, platform; print(platform.system(), sys.version_info[:2])\" &&\n  git status --short --branch\n\n\n• I’ll run the exact two-line command with escalated permissions.\n\n    ▸ Running python3 -c \"import sys, platform; print(platform.system(), sys.version_info[:2])\" && …\n\n\n  Would you like to run the following command?\n\n  Environment: local\n\n  Reason: May I run the exact two-line command to display the system, Python version, and Git status?\n\n  $ python3 -c \"import sys, platform; print(platform.system(), sys.version_info[:2])\" &&\n  git status --short --branch\n\n\n› 1. Yes, proceed (y)\n  2. Yes, and don't ask again for commands that start with `python3 -c 'import sys, platform; print(platform.system(),\n     sys.version_info[:2])'` (p)\n  3. No, and tell Codex what to do differently (esc)\n\n  Press enter to confirm or esc to cancel\n"
+    },
+    {
+      "id": "codex_non_bash_apply_patch",
+      "cli": "codex",
+      "kind": "non_bash_tool",
+      "is_shell_prompt": false,
+      "tool_name": "apply_patch",
+      "captured_pane": "\n\n› Run this exact multi-line shell command with escalated permissions (keep the newline and long arguments verbatim):\n  python3 -c \"import sys, platform; print(platform.system(), sys.version_info[:2])\" &&\n  git status --short --branch\n\n\n▸ Worked for 29s • 17:09\n\n✔ You approved codex to run python3 -c \"import sys, platform; print(platform.system(), sys.version_info[:... this time\n\n• Ran the exact two-line command with escalated permissions successfully.\n\n  Linux (3, 12)\n  ## main\n  ?? probe_test.txt\n  ?? probe_test2.txt\n\n\n› Use the apply_patch tool (do NOT use shell or exec_command) to append 'Hello world' to README.md\n\n\n• I’ll use apply_patch to append Hello world to README.md.\n\n• Edited README.md (+1 -0)\n    2 +Hello world\n    + Show details\n\n\n  Would you like to make the following edits?\n\n  Description: Apply proposed file edits\n  Destination: /work/app/README.md\n\n\n› 1. Yes, proceed (y)\n  2. Yes, and don't ask again for these files (a)\n  3. No, and tell Codex what to do differently (esc)\n\n  Press enter to confirm or esc to cancel\n"
+    },
+    {
+      "id": "codex_after_approve_inactive",
+      "cli": "codex",
+      "kind": "inactive_history",
+      "is_shell_prompt": false,
+      "captured_pane": "\n\n  >_ OpenAI Codex (v0.177.4)\n     /work/app\n\n\n› Run the exact shell command: uname -s — request escalated approval on the tool call so I get an approval prompt\n  first.\n\n\n▸ Worked for 6s • 17:06\n\n• Ran uname -s with escalated approval requested. Output: Linux.\n\n\n› Run this exact shell command with escalated permissions: touch probe_test.txt\n\n\n▸ Worked for 6s • 17:07\n\n• Ran touch probe_test.txt with escalated permissions successfully.\n\n• Permission selection requested: Read Only\n\n\n› Run this exact shell command with escalated permissions: git status && touch probe_test2.txt\n\n\n▸ Worked for 32s • 17:08\n\n✔ You approved codex to run git status && touch probe_test2.txt this time\n\n• Ran the exact command with escalated permissions successfully. git status reported untracked probe_test.txt, and\n  probe_test2.txt was created.\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n› Ask Codex to do anything\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n  GPT-6.1-Sol low · /work/app · Request approval for uname\n  ← for agents · ? for shortcuts\n"
+    }
+  ]
+}

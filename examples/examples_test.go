@@ -10,6 +10,7 @@ import (
 
 	"github.com/raph687/NoHITL/internal/classifier"
 	"github.com/raph687/NoHITL/internal/config"
+	"github.com/raph687/NoHITL/internal/parser"
 	"github.com/raph687/NoHITL/internal/supervisor"
 	"github.com/raph687/NoHITL/internal/types"
 )
@@ -18,6 +19,7 @@ var expectedExampleDirs = []string{
 	"claude-assistant",
 	"custom-ollama",
 	"gemini-assistant",
+	"multi-cli-targets",
 	"offline-strict",
 	"team-safeguards",
 }
@@ -193,6 +195,82 @@ func TestExampleSpecificBehaviors(t *testing.T) {
 		tfDestroy := cls.Classify(ctx, types.Prompt{Worker: "main", Command: "terraform destroy", RawBlock: "$ terraform destroy"})
 		if tfDestroy.Decision != types.DecisionReview || tfDestroy.Source != types.SourceProtected || tfDestroy.AllowAuto {
 			t.Errorf("terraform destroy = %+v, want REVIEW/PROTECTED/AllowAuto=false", tfDestroy)
+		}
+	})
+
+	t.Run("multi-cli-targets", func(t *testing.T) {
+		rules, _, err := config.Load(filepath.Join("multi-cli-targets", "rules.json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if rules.Target != "auto" {
+			t.Fatalf("rules.Target = %q, want auto", rules.Target)
+		}
+		codexProf, ok := rules.Targets["codex"]
+		if !ok || !slices.Equal(codexProf.ApproveKeys, []string{"y"}) || !codexProf.UnwrapShell || len(codexProf.ShellHeaders) == 0 {
+			t.Fatalf("expected layered codex profile with approve_keys=[y] and preserved defaults, got %+v", codexProf)
+		}
+		if _, ok := rules.Targets["claude"]; !ok {
+			t.Fatalf("expected embedded claude target profile preserved")
+		}
+		if _, ok := rules.Targets["agy"]; !ok {
+			t.Fatalf("expected embedded agy target profile preserved")
+		}
+		if _, ok := rules.Targets["gemini"]; !ok {
+			t.Fatalf("expected custom gemini target profile loaded")
+		}
+
+		p, err := parser.NewForRules(rules, "auto")
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		cases := []struct {
+			name     string
+			paneText string
+			wantTgt  string
+			wantCmd  string
+			wantKeys []string
+		}{
+			{
+				name:     "claude",
+				paneText: "────────────────────────\n Bash command\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n git status\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n Do you want to proceed?\n ❯ 1. Yes\n   4. No\n esc to cancel\n",
+				wantTgt:  "claude",
+				wantCmd:  "git status",
+				wantKeys: []string{"Enter"},
+			},
+			{
+				name:     "codex",
+				paneText: "  Would you like to run the following command?\n\n  $ /bin/bash -lc 'go test ./...'\n\n› 1. Yes, proceed (y)\n  3. No, and tell Codex what to do differently (esc)\n\n  Press enter to confirm or esc to cancel\n",
+				wantTgt:  "codex",
+				wantCmd:  "go test ./...",
+				wantKeys: []string{"y"},
+			},
+			{
+				name:     "agy",
+				paneText: "Command\n────────────────────────\nRequesting permission for:\n   git diff --stat\n\nRun this command?\n> 1. Yes, run command\n  4. No, cancel\nesc to cancel\n",
+				wantTgt:  "agy",
+				wantCmd:  "git diff --stat",
+				wantKeys: []string{"Enter"},
+			},
+			{
+				name:     "gemini",
+				paneText: "╭────────────────────────╮\n│ Shell Command Execution │\n│ $ pytest -q            │\n│ Allow execution of: 'pytest'? │\n│ ❯ 1. Yes, allow once   │\n│   3. No, suggest changes (esc) │\n╰────────────────────────╯\n",
+				wantTgt:  "gemini",
+				wantCmd:  "pytest -q",
+				wantKeys: []string{"Enter"},
+			},
+		}
+
+		for i, tc := range cases {
+			pane := types.Pane{Target: "dev:0.0", ID: "%" + string(rune('1'+i))}
+			got := p.Parse(pane, tc.paneText)
+			if got == nil {
+				t.Fatalf("%s: expected parsed prompt, got nil", tc.name)
+			}
+			if got.Target != tc.wantTgt || got.Command != tc.wantCmd || !slices.Equal(got.ApproveKeys, tc.wantKeys) {
+				t.Fatalf("%s: got target=%q cmd=%q keys=%v, want target=%q cmd=%q keys=%v", tc.name, got.Target, got.Command, got.ApproveKeys, tc.wantTgt, tc.wantCmd, tc.wantKeys)
+			}
 		}
 	})
 }

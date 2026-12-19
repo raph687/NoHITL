@@ -385,3 +385,60 @@ func TestAppendSafePattern(t *testing.T) {
 		t.Fatalf("unexpected files in config dir (temp file leaked?): %v", entries)
 	}
 }
+
+func TestTargetProfilesEmbeddedAndLayeredMerge(t *testing.T) {
+	embedded, err := config.EmbeddedRules()
+	if err != nil {
+		t.Fatalf("EmbeddedRules: %v", err)
+	}
+	if embedded.Target != "auto" {
+		t.Fatalf("embedded.Target = %q, want auto", embedded.Target)
+	}
+	for _, name := range []string{"agy", "claude", "codex"} {
+		if _, ok := embedded.Targets[name]; !ok {
+			t.Fatalf("missing embedded target %q", name)
+		}
+	}
+
+	dir := t.TempDir()
+	customPath := filepath.Join(dir, "rules.json")
+	customJSON := `{
+		"target": "codex",
+		"targets": {
+			"codex": {
+				"approve_keys": ["y"]
+			},
+			"gemini": {
+				"approve_keys": ["Enter"],
+				"prompt_triggers": ["(?i)^allow execution of:"]
+			}
+		}
+	}`
+	if err := os.WriteFile(customPath, []byte(customJSON), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	merged, _, err := config.Load(customPath)
+	if err != nil {
+		t.Fatalf("Load(customPath): %v", err)
+	}
+	if merged.Target != "codex" {
+		t.Fatalf("merged.Target = %q, want codex", merged.Target)
+	}
+	codexProf := merged.Targets["codex"]
+	if !slices.Equal(codexProf.ApproveKeys, []string{"y"}) {
+		t.Fatalf("codex.ApproveKeys = %v, want [y]", codexProf.ApproveKeys)
+	}
+	if len(codexProf.ShellHeaders) == 0 || len(codexProf.PromptTriggers) == 0 || !codexProf.UnwrapShell {
+		t.Fatalf("codex field-level merge wiped out embedded fields: %+v", codexProf)
+	}
+	if _, ok := merged.Targets["claude"]; !ok {
+		t.Fatalf("expected embedded claude target preserved after merge")
+	}
+	if _, ok := merged.Targets["agy"]; !ok {
+		t.Fatalf("expected embedded agy target preserved after merge")
+	}
+	if gem, ok := merged.Targets["gemini"]; !ok || len(gem.PromptTriggers) != 1 {
+		t.Fatalf("expected custom gemini target merged cleanly, got %+v", gem)
+	}
+}

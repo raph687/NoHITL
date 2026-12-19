@@ -36,12 +36,15 @@ type Pane struct {
 
 type Prompt struct {
 	Pane            Pane       `json:"pane"`
+	Target          string     `json:"target,omitempty"`
 	Worker          string     `json:"worker"`
 	Command         string     `json:"command"`
+	RawCommand      string     `json:"raw_command,omitempty"`
 	RawBlock        string     `json:"raw_block"`
 	Fingerprint     string     `json:"fingerprint"`
 	AmbiguousReason string     `json:"ambiguous_reason,omitempty"`
 	Kind            PromptKind `json:"kind"`
+	ApproveKeys     []string   `json:"approve_keys,omitempty"`
 }
 
 type Classification struct {
@@ -83,15 +86,34 @@ type TmuxConfig struct {
 	SwarmApproveKeys  []string `json:"swarm_approve_keys"`
 }
 
+type TargetProfile struct {
+	ApproveKeys       []string `json:"approve_keys,omitempty"`
+	SwarmApproveKeys  []string `json:"swarm_approve_keys,omitempty"`
+	EnableSwarm       bool     `json:"enable_swarm,omitempty"`
+	UnwrapShell       bool     `json:"unwrap_shell,omitempty"`
+	MultilineCommands bool     `json:"multiline_commands,omitempty"`
+	ShellHeaders      []string `json:"shell_headers,omitempty"`
+	NonShellHeaders   []string `json:"non_shell_headers,omitempty"`
+	CommandBlockStart string   `json:"command_block_start,omitempty"`
+	CommandBlockEnd   string   `json:"command_block_end,omitempty"`
+	CommandPrefixes   []string `json:"command_prefixes,omitempty"`
+	PromptTriggers    []string `json:"prompt_triggers,omitempty"`
+	OptionPatterns    []string `json:"option_patterns,omitempty"`
+	FooterPatterns    []string `json:"footer_patterns,omitempty"`
+	WorkerPatterns    []string `json:"worker_patterns,omitempty"`
+}
+
 type Rules struct {
-	AI                 AIConfig     `json:"ai"`
-	Codex              CodexConfig  `json:"codex"`
-	InheritDefaultSafe *bool        `json:"inherit_default_safe,omitempty"`
-	Parser             ParserConfig `json:"parser"`
-	ProtectedPatterns  []string     `json:"protected_patterns"`
-	ReviewPatterns     []string     `json:"review_patterns"`
-	SafePatterns       []string     `json:"safe_patterns"`
-	Tmux               TmuxConfig   `json:"tmux"`
+	AI                 AIConfig                 `json:"ai"`
+	Codex              CodexConfig              `json:"codex"`
+	InheritDefaultSafe *bool                    `json:"inherit_default_safe,omitempty"`
+	Parser             ParserConfig             `json:"parser"`
+	ProtectedPatterns  []string                 `json:"protected_patterns"`
+	ReviewPatterns     []string                 `json:"review_patterns"`
+	SafePatterns       []string                 `json:"safe_patterns"`
+	Target             string                   `json:"target,omitempty"`
+	Targets            map[string]TargetProfile `json:"targets,omitempty"`
+	Tmux               TmuxConfig               `json:"tmux"`
 }
 
 type CacheEntry struct {

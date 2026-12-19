@@ -31,6 +31,7 @@ func runWithTmux(args []string, stdout, stderr io.Writer, tmuxClient tmux.Client
 
 	var (
 		session           string
+		target            string
 		rulesPath         string
 		cachePath         string
 		aiProvider        string
@@ -48,6 +49,8 @@ func runWithTmux(args []string, stdout, stderr io.Writer, tmuxClient tmux.Client
 
 	fs.StringVar(&session, "session", "", "tmux session name (default: from rules.json, 'agy')")
 	fs.StringVar(&session, "s", "", "shorthand for --session")
+	fs.StringVar(&target, "target", "", "target CLI profile: auto, agy, claude, codex, or custom profile name (default \"auto\")")
+	fs.StringVar(&target, "t", "", "shorthand for --target")
 	fs.StringVar(&rulesPath, "rules", "", "path to rules.json (default: embedded + $XDG_CONFIG_HOME/nohitl/rules.json)")
 	fs.StringVar(&cachePath, "cache", "", "path to cache.json (default: $XDG_CACHE_HOME/nohitl/cache.json)")
 	fs.StringVar(&aiProvider, "ai", "", "ai assistant provider: codex, claude, gemini, agy, custom, none")
@@ -137,6 +140,7 @@ func runWithTmux(args []string, stdout, stderr io.Writer, tmuxClient tmux.Client
 		RulesPath:       rulesPath,
 		CachePath:       cachePath,
 		SessionOverride: session,
+		TargetOverride:  target,
 		AIProvider:      aiProvider,
 		AIModel:         aiModel,
 		DryRun:          dryRun,

@@ -9,6 +9,131 @@ func NormalizeCommand(cmd string) string {
 	return strings.Join(strings.Fields(cmd), " ")
 }
 
+func UnwrapShellCommand(cmd string) (string, bool) {
+	s := strings.TrimSpace(cmd)
+	if s == "" {
+		return "", false
+	}
+
+	shellBin, rest, ok := nextPlainShellToken(s)
+	if !ok || !isSupportedShellBin(shellBin) {
+		return "", false
+	}
+	flagTok, rest, ok := nextPlainShellToken(rest)
+	if !ok || !isSupportedShellExecFlag(flagTok) {
+		return "", false
+	}
+	rest = strings.TrimSpace(rest)
+	if len(rest) < 2 {
+		return "", false
+	}
+
+	switch rest[0] {
+	case '\'':
+		return unwrapSingleQuotedArg(rest)
+	case '"':
+		return unwrapDoubleQuotedArg(rest)
+	default:
+		return "", false
+	}
+}
+
+func nextPlainShellToken(s string) (string, string, bool) {
+	s = strings.TrimLeft(s, " \t")
+	i := 0
+	for i < len(s) && s[i] != ' ' && s[i] != '\t' {
+		if strings.IndexByte("'\"\\|;&><$`\n\r", s[i]) >= 0 {
+			return "", "", false
+		}
+		i++
+	}
+	if i == 0 || i >= len(s) {
+		return "", "", false
+	}
+	return s[:i], strings.TrimLeft(s[i:], " \t"), true
+}
+
+func isSupportedShellBin(tok string) bool {
+	switch tok {
+	case "sh", "bash", "zsh", "/bin/sh", "/bin/bash", "/bin/zsh", "/usr/bin/sh", "/usr/bin/bash", "/usr/bin/zsh":
+		return true
+	default:
+		return false
+	}
+}
+
+func isSupportedShellExecFlag(tok string) bool {
+	switch tok {
+	case "-c", "-lc", "-cl":
+		return true
+	default:
+		return false
+	}
+}
+
+func unwrapSingleQuotedArg(s string) (string, bool) {
+	if len(s) < 2 || s[0] != '\'' || s[len(s)-1] != '\'' {
+		return "", false
+	}
+	var b strings.Builder
+	for i := 1; i < len(s); i++ {
+		if s[i] != '\'' {
+			b.WriteByte(s[i])
+			continue
+		}
+		if i == len(s)-1 {
+			return b.String(), true
+		}
+		if i+3 < len(s) && s[i:i+4] == `'\''` {
+			b.WriteByte('\'')
+			i += 3
+			continue
+		}
+		return "", false
+	}
+	return "", false
+}
+
+func unwrapDoubleQuotedArg(s string) (string, bool) {
+	if len(s) < 2 || s[0] != '"' || s[len(s)-1] != '"' {
+		return "", false
+	}
+	var b strings.Builder
+	for i := 1; i < len(s); i++ {
+		ch := s[i]
+		if ch == '\\' {
+			if i+1 >= len(s) {
+				return "", false
+			}
+			nxt := s[i+1]
+			i++
+			switch nxt {
+			case '\n':
+			case '"', '\\', '$', '`':
+				b.WriteByte(nxt)
+			default:
+				b.WriteByte('\\')
+				b.WriteByte(nxt)
+			}
+			continue
+		}
+		if ch == '"' {
+			if i == len(s)-1 {
+				return b.String(), true
+			}
+			return "", false
+		}
+		if ch == '`' {
+			return "", false
+		}
+		if ch == '$' && i+1 < len(s) && (s[i+1] == '(' || s[i+1] == '{') {
+			return "", false
+		}
+		b.WriteByte(ch)
+	}
+	return "", false
+}
+
 func SplitTokens(cmd string) ([]string, error) {
 	var (
 		tokens   []string

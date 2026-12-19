@@ -13,6 +13,7 @@ const HeaderRows = 4
 
 type PanelStatus struct {
 	Session        string
+	Target         string
 	ConnectedPanes int
 	Paused         bool
 	DryRun         bool
@@ -123,10 +124,15 @@ func (p *Panel) DrawStatus(st PanelStatus) {
 		modeStr = BoldGreen + "SAFE AUTO" + Reset
 	}
 
+	targetSegment := ""
+	if st.Target != "" {
+		targetSegment = fmt.Sprintf(" · target=%s%s%s", Cyan, st.Target, Reset)
+	}
 	line1 := fmt.Sprintf(
-		"%sNoHITL%s · session=%s%s%s · %s · mode=%s · %sok:%d rev:%d ai:%d cache:%d%s",
+		"%sNoHITL%s · session=%s%s%s%s · %s · mode=%s · %sok:%d rev:%d ai:%d cache:%d%s",
 		Bold, Reset,
 		Cyan, st.Session, Reset,
+		targetSegment,
 		connStr,
 		modeStr,
 		Dim, st.Approved, st.HumanReview, st.CodexCalls, st.CacheHits, Reset,

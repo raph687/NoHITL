@@ -38,6 +38,7 @@ type Options struct {
 	RulesPath       string
 	CachePath       string
 	SessionOverride string
+	TargetOverride  string
 	AIProvider      string
 	AIModel         string
 	DryRun          bool
@@ -63,6 +64,7 @@ type Supervisor struct {
 	rulesSavePath     string
 	cachePath         string
 	session           string
+	target            string
 	pollInterval      time.Duration
 	captureLines      int
 	approveKeys       []string
@@ -136,7 +138,17 @@ func New(opts Options) (*Supervisor, error) {
 		cachePath = config.DefaultCachePath()
 	}
 
-	p, err := parser.New(rules.Parser)
+	target := strings.TrimSpace(opts.TargetOverride)
+	if target == "" {
+		target = strings.TrimSpace(rules.Target)
+	}
+	if target == "" {
+		target = "auto"
+	}
+
+	syncLegacyTmuxKeys(&rules)
+
+	p, err := parser.NewForRules(rules, target)
 	if err != nil {
 		return nil, err
 	}
@@ -195,6 +207,7 @@ func New(opts Options) (*Supervisor, error) {
 		rulesSavePath:     savePath,
 		cachePath:         cachePath,
 		session:           session,
+		target:            target,
 		pollInterval:      time.Duration(pollSec * float64(time.Second)),
 		captureLines:      captureLines,
 		approveKeys:       approveKeys,
@@ -220,6 +233,7 @@ func (s *Supervisor) Classifier() *classifier.Classifier { return s.classifier }
 func (s *Supervisor) RulesSavePath() string              { return s.rulesSavePath }
 func (s *Supervisor) CachePath() string                  { return s.cachePath }
 func (s *Supervisor) Session() string                    { return s.session }
+func (s *Supervisor) Target() string                     { return s.target }
 func (s *Supervisor) Paused() bool                       { return s.paused }
 func (s *Supervisor) FullAuto() bool                     { return s.fullAuto }
 func (s *Supervisor) Stats() Stats                       { return s.stats }
@@ -342,6 +356,11 @@ func (s *Supervisor) classifyPrompt(ctx context.Context, prompt types.Prompt) ty
 		return s.classifier.Classify(ctx, prompt)
 	}
 	reason := "FULL-AUTO mode (yes to all, 0 AI tokens)"
+	if prompt.RawCommand != "" {
+		if prot, ok := s.classifier.MatchesProtected(prompt.RawCommand); ok {
+			reason = fmt.Sprintf("FULL-AUTO mode (warning: matched protected rule %s)", prot)
+		}
+	}
 	if prompt.Command != "" {
 		if prot, ok := s.classifier.MatchesProtected(prompt.Command); ok {
 			reason = fmt.Sprintf("FULL-AUTO mode (warning: matched protected rule %s)", prot)
@@ -367,7 +386,7 @@ func (s *Supervisor) approvePrompt(pane types.Pane, prompt types.Prompt) (bool, 
 		return false, "SKIPPED (prompt changed before send)"
 	}
 
-	keysToSend := s.keysForPrompt(prompt.Kind)
+	keysToSend := s.keysForPrompt(prompt)
 	if err := s.tmux.SendKeys(pane.Target, keysToSend); err != nil {
 		delete(s.activePrompts, pane.ID)
 		delete(s.paneHashes, pane.ID)
@@ -388,8 +407,11 @@ func (s *Supervisor) isPromptStillActive(prompt types.Prompt) bool {
 	return freshPrompt != nil && freshPrompt.Fingerprint == prompt.Fingerprint
 }
 
-func (s *Supervisor) keysForPrompt(kind types.PromptKind) []string {
-	if kind == types.KindSwarm {
+func (s *Supervisor) keysForPrompt(prompt types.Prompt) []string {
+	if len(prompt.ApproveKeys) > 0 {
+		return prompt.ApproveKeys
+	}
+	if prompt.Kind == types.KindSwarm {
 		return s.swarmApproveKeys
 	}
 	return s.approveKeys
@@ -418,7 +440,7 @@ func (s *Supervisor) ApproveAndCacheLastReview() {
 	}
 
 	stillValid := s.isPromptStillActive(prompt)
-	keysToSend := s.keysForPrompt(prompt.Kind)
+	keysToSend := s.keysForPrompt(prompt)
 	if stillValid && !s.dryRun {
 		if err := s.tmux.SendKeys(prompt.Pane.Target, keysToSend); err == nil {
 			s.stats.Approved++
@@ -484,7 +506,7 @@ func (s *Supervisor) InteractiveRegexBuilder(keys tui.KeySource) {
 	}
 
 	stillValid := s.isPromptStillActive(prompt)
-	keysToSend := s.keysForPrompt(prompt.Kind)
+	keysToSend := s.keysForPrompt(prompt)
 	if stillValid && !s.dryRun {
 		if err := s.tmux.SendKeys(prompt.Pane.Target, keysToSend); err == nil {
 			s.stats.Approved++
@@ -554,8 +576,8 @@ func (s *Supervisor) PrintStats() {
 		"STATUS",
 		tui.Cyan,
 		fmt.Sprintf(
-			"state=%s mode=%s session=%q | seen=%d approved=%d review=%d protected=%d local=%d cache=%d codex=%d",
-			state, mode, s.session,
+			"state=%s mode=%s session=%q target=%q | seen=%d approved=%d review=%d protected=%d local=%d cache=%d codex=%d",
+			state, mode, s.session, s.target,
 			st.PromptsSeen, st.Approved, st.HumanReview,
 			st.ProtectedBlocked,
 			st.LocalHits, st.CacheHits, st.CodexCalls,
@@ -584,9 +606,9 @@ func (s *Supervisor) DumpPanes() int {
 		if detected := s.parser.Parse(pane, text); detected != nil {
 			_, _ = fmt.Fprintf(
 				s.out,
-				"%s>>> PARSER DETECTED:%s worker=%q kind=%q cmd=%q ambiguous=%q fp=%s\n",
+				"%s>>> PARSER DETECTED:%s target=%q worker=%q kind=%q cmd=%q ambiguous=%q fp=%s\n",
 				tui.BoldGreen, tui.Reset,
-				detected.Worker, detected.Kind, detected.Command, detected.AmbiguousReason, detected.Fingerprint,
+				detected.Target, detected.Worker, detected.Kind, detected.Command, detected.AmbiguousReason, detected.Fingerprint,
 			)
 		} else {
 			_, _ = fmt.Fprintf(s.out, "%s>>> PARSER: no active permission prompt detected%s\n", tui.Dim, tui.Reset)
@@ -637,8 +659,8 @@ func (s *Supervisor) Run(ctx context.Context) int {
 			"START",
 			tui.BoldGreen,
 			fmt.Sprintf(
-				"Monitoring tmux session=%q | mode=%s | keys: [a]pprove+cache [g]lob/regex [y]full-auto [p]ause [r]esume [s]tats [q]uit",
-				s.session, modeStr,
+				"Monitoring tmux session=%q target=%q | mode=%s | keys: [a]pprove+cache [g]lob/regex [y]full-auto [p]ause [r]esume [s]tats [q]uit",
+				s.session, s.target, modeStr,
 			),
 		)
 		s.logLine("TIP", tui.Cyan, fmt.Sprintf("Start/attach in Terminal 1: tmux new -As %s  (then run your coding CLI: agy, claude, codex, ...)", s.session))
@@ -767,14 +789,18 @@ func (s *Supervisor) logClassification(prompt types.Prompt, cls types.Classifica
 	if cmdDisplay == "" {
 		cmdDisplay = "<unparsed>"
 	}
+	targetLabel := ""
+	if prompt.Target != "" {
+		targetLabel = " · target:" + prompt.Target
+	}
 	_, _ = fmt.Fprintf(
 		s.out,
-		"%s[%s]%s %s[%-12s]%s %s%s · worker:%s%s  ──►  %s%s%s (%s)\n"+
+		"%s[%s]%s %s[%-12s]%s %s%s%s · worker:%s%s  ──►  %s%s%s (%s)\n"+
 			"           %scmd:   %s %s\n"+
 			"           %sreason:%s %s\n",
 		tui.Dim, s.now().Format("15:04:05"), tui.Reset,
 		color, cls.Source, tui.Reset,
-		tui.Cyan, prompt.Pane.Target, prompt.Worker, tui.Reset,
+		tui.Cyan, prompt.Pane.Target, targetLabel, prompt.Worker, tui.Reset,
 		decColor, cls.Decision, tui.Reset, action,
 		tui.Dim, tui.Reset, cmdDisplay,
 		tui.Dim, tui.Reset, cls.Reason,
@@ -791,6 +817,7 @@ func (s *Supervisor) refreshPanel() {
 	}
 	s.panel.DrawStatus(tui.PanelStatus{
 		Session:        s.session,
+		Target:         s.target,
 		ConnectedPanes: s.connectedPanes,
 		Paused:         s.paused,
 		DryRun:         s.dryRun,
@@ -824,4 +851,31 @@ func sourceColor(src types.Source) string {
 func sha256Hex(s string) string {
 	sum := sha256.Sum256([]byte(s))
 	return hex.EncodeToString(sum[:])
+}
+
+func syncLegacyTmuxKeys(rules *types.Rules) {
+	if rules == nil || len(rules.Targets) == 0 {
+		return
+	}
+	agy, ok := rules.Targets["agy"]
+	if !ok {
+		return
+	}
+	cloned := mapsCloneTargets(rules.Targets)
+	if len(rules.Tmux.ApproveKeys) > 0 && slices.Equal(agy.ApproveKeys, []string{"Enter"}) && !slices.Equal(rules.Tmux.ApproveKeys, []string{"Enter"}) {
+		agy.ApproveKeys = slices.Clone(rules.Tmux.ApproveKeys)
+	}
+	if len(rules.Tmux.SwarmApproveKeys) > 0 && slices.Equal(agy.SwarmApproveKeys, []string{"C-k"}) && !slices.Equal(rules.Tmux.SwarmApproveKeys, []string{"C-k"}) {
+		agy.SwarmApproveKeys = slices.Clone(rules.Tmux.SwarmApproveKeys)
+	}
+	cloned["agy"] = agy
+	rules.Targets = cloned
+}
+
+func mapsCloneTargets(in map[string]types.TargetProfile) map[string]types.TargetProfile {
+	out := make(map[string]types.TargetProfile, len(in))
+	for k, v := range in {
+		out[k] = v
+	}
+	return out
 }

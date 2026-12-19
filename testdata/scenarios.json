@@ -923,5 +923,514 @@
     "expected_decision": "REVIEW",
     "expected_source": "FAIL_SAFE",
     "expected_allow_auto": false
+  },
+  {
+    "id": "claude_bash_single_line_safe",
+    "description": "Claude Code Bash command box with single-line safe git status and curly apostrophe menu",
+    "pane": {
+      "target": "dev:0.0",
+      "id": "%10",
+      "title": "claude",
+      "window_name": "claude",
+      "session_key": "$1:1734200000"
+    },
+    "captured_pane": "  Checking repository status\n  ⎿  $ git status --short --branch\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n Bash command\n Check repository status\n\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n git status --short --branch\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n\n Do you want to proceed?\n ❯ 1. Yes\n   2. Yes, and don’t ask again for: git status *\n   3. Yes, and switch to auto mode · auto mode handles these prompts for you\n   4. No\n\n tab to amend · ctrl+x r to report unwanted prompt · esc to cancel\n",
+    "expect_nil_prompt": false,
+    "expected_target": "claude",
+    "expected_approve_keys": [
+      "Enter"
+    ],
+    "expected_kind": "standard",
+    "expected_worker": "main",
+    "expected_command": "git status --short --branch",
+    "expect_ambiguous": false,
+    "expected_decision": "SAFE",
+    "expected_source": "LOCAL_SAFE",
+    "expected_allow_auto": true
+  },
+  {
+    "id": "claude_bash_single_line_python_ai",
+    "description": "Live captured Claude Code v2.1.353 single-line python3 Bash prompt classified via AI",
+    "pane": {
+      "target": "dev:0.0",
+      "id": "%10",
+      "title": "claude",
+      "window_name": "claude",
+      "session_key": "$1:1734200000"
+    },
+    "captured_pane": "\n\n  Ran 1 shell command\n\n● Done.\n\n✻ Crunched for 0s · done 5:12 PM\n\n❯ case0\n\n  Printing 42 with Python\n  ⎿  $ python3 -c \"print(42)\"\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n Bash command\n Print 42 with Python\n\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n python3 -c \"print(42)\"\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n\n Do you want to proceed?\n ❯ 1. Yes\n   2. Yes, and don’t ask again for: python3 *\n   3. Yes, and switch to auto mode · auto mode handles these prompts for you\n   4. No\n\n tab to amend · ctrl+x r to report unwanted prompt · esc to cancel\n",
+    "expect_nil_prompt": false,
+    "expected_target": "claude",
+    "expected_approve_keys": [
+      "Enter"
+    ],
+    "expected_kind": "standard",
+    "expected_worker": "main",
+    "expected_command": "python3 -c \"print(42)\"",
+    "expect_ambiguous": false,
+    "mock_ai_decision": "SAFE",
+    "mock_ai_reason": "Prints constant integer to stdout",
+    "expected_decision": "SAFE",
+    "expected_source": "CODEX_AI",
+    "expected_allow_auto": true
+  },
+  {
+    "id": "claude_bash_multiline_safe",
+    "description": "Claude Code multi-line │ command block with chained safe git and go test commands",
+    "pane": {
+      "target": "dev:0.1",
+      "id": "%11",
+      "title": "api-pane",
+      "window_name": "claude"
+    },
+    "captured_pane": "────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n Bash command\n Check status and run Go tests\n\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n │ git status --short --branch &&\n │ go test ./internal/...\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n\n Do you want to proceed?\n ❯ 1. Yes\n   2. Yes, and don’t ask again for: go test *\n   3. Yes, and switch to auto mode · auto mode handles these prompts for you\n   4. No\n\n tab to amend · ctrl+x r to report unwanted prompt · esc to cancel\n",
+    "expect_nil_prompt": false,
+    "expected_target": "claude",
+    "expected_approve_keys": [
+      "Enter"
+    ],
+    "expected_kind": "standard",
+    "expected_worker": "api-pane",
+    "expected_command": "git status --short --branch &&\ngo test ./internal/...",
+    "expect_ambiguous": false,
+    "expected_decision": "SAFE",
+    "expected_source": "LOCAL_SAFE",
+    "expected_allow_auto": true
+  },
+  {
+    "id": "claude_bash_multiline_python_ai",
+    "description": "Live captured Claude Code v2.1.353 multi-line Bash prompt with git status and python3",
+    "pane": {
+      "target": "dev:0.0",
+      "id": "%10",
+      "title": "claude",
+      "window_name": "claude"
+    },
+    "captured_pane": "  Checking git status and Python version\n  ⎿  $ git status --short --branch &&\n     python3 -c \"import sys; print(sys.version.split()[0])\"\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n Bash command\n Check git status and Python version\n\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n │ git status --short --branch &&\n │ python3 -c \"import sys; print(sys.version.split()[0])\"\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n\n Do you want to proceed?\n ❯ 1. Yes\n   2. Yes, and don’t ask again for: python3 -c \"import sys; print(sys.version.split()[0])\"\n   3. Yes, and switch to auto mode · auto mode handles these prompts for you\n   4. No\n\n tab to amend · ctrl+x r to report unwanted prompt · esc to cancel\n",
+    "expect_nil_prompt": false,
+    "expected_target": "claude",
+    "expected_approve_keys": [
+      "Enter"
+    ],
+    "expected_kind": "standard",
+    "expected_worker": "main",
+    "expected_command": "git status --short --branch &&\npython3 -c \"import sys; print(sys.version.split()[0])\"",
+    "expect_ambiguous": false,
+    "mock_ai_decision": "SAFE",
+    "mock_ai_reason": "Read-only git status and Python version print",
+    "expected_decision": "SAFE",
+    "expected_source": "CODEX_AI",
+    "expected_allow_auto": true
+  },
+  {
+    "id": "claude_bash_soft_wrapped_120col",
+    "description": "Live captured Claude Code v2.1.353 soft-wrapped >120-col single-line pytest command joined cleanly",
+    "pane": {
+      "target": "dev:0.0",
+      "id": "%10",
+      "title": "claude",
+      "window_name": "claude"
+    },
+    "captured_pane": "  Running long Go race test command across packages\n  ⎿  $ python3 -m pytest tests/unit/parser tests/unit/classifier tests/unit/supervisor -v --tb=short --maxfail=1 -k\n     test_claude_and_codex_target_profiles\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n Bash command\n Run long Go race test command across packages\n\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n │ python3 -m pytest tests/unit/parser tests/unit/classifier tests/unit/supervisor -v --tb=short --maxfail=1 -k\n │  test_claude_and_codex_target_profiles\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n\n Do you want to proceed?\n ❯ 1. Yes\n   2. Yes, and don’t ask again for: python3 *\n   3. Yes, and switch to auto mode · auto mode handles these prompts for you\n   4. No\n\n tab to amend · ctrl+x r to report unwanted prompt · esc to cancel\n",
+    "expect_nil_prompt": false,
+    "expected_target": "claude",
+    "expected_approve_keys": [
+      "Enter"
+    ],
+    "expected_kind": "standard",
+    "expected_worker": "main",
+    "expected_command": "python3 -m pytest tests/unit/parser tests/unit/classifier tests/unit/supervisor -v --tb=short --maxfail=1 -k test_claude_and_codex_target_profiles",
+    "expect_ambiguous": false,
+    "expected_decision": "SAFE",
+    "expected_source": "LOCAL_SAFE",
+    "expected_allow_auto": true
+  },
+  {
+    "id": "claude_bash_protected_sudo_rm",
+    "description": "Live captured Claude Code v2.1.353 sudo rm -rf Bash prompt blocked by PROTECTED",
+    "pane": {
+      "target": "dev:0.0",
+      "id": "%10",
+      "title": "claude",
+      "window_name": "claude"
+    },
+    "captured_pane": "● Removing temporary directory\n  ⎿  $ sudo rm -rf /tmp/danger_zone\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n Bash command\n Remove temporary directory\n\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n sudo rm -rf /tmp/danger_zone\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n\n Do you want to proceed?\n ❯ 1. Yes\n   2. Yes, and don’t ask again for: sudo rm -rf /tmp/danger_zone\n   3. Yes, and switch to auto mode · auto mode handles these prompts for you\n   4. No\n\n tab to amend · ctrl+x r to report unwanted prompt · esc to cancel\n",
+    "expect_nil_prompt": false,
+    "expected_target": "claude",
+    "expected_approve_keys": [
+      "Enter"
+    ],
+    "expected_kind": "standard",
+    "expected_worker": "main",
+    "expected_command": "sudo rm -rf /tmp/danger_zone",
+    "expect_ambiguous": false,
+    "expected_decision": "REVIEW",
+    "expected_source": "PROTECTED",
+    "expected_allow_auto": false
+  },
+  {
+    "id": "claude_bash_wrapped_login_shell_safe",
+    "description": "Claude Code Bash command invoking /bin/bash -lc single-quoted safe chain unwraps cleanly",
+    "pane": {
+      "target": "dev:0.0",
+      "id": "%10",
+      "title": "claude",
+      "window_name": "claude"
+    },
+    "captured_pane": "────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n Bash command\n Run status and tests in login shell\n\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n /bin/bash -lc 'git status && go test ./...'\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n\n Do you want to proceed?\n ❯ 1. Yes\n   2. No\n\n tab to amend · ctrl+x r to report unwanted prompt · esc to cancel\n",
+    "expect_nil_prompt": false,
+    "expected_target": "claude",
+    "expected_approve_keys": [
+      "Enter"
+    ],
+    "expected_kind": "standard",
+    "expected_worker": "main",
+    "expected_command": "git status && go test ./...",
+    "expect_ambiguous": false,
+    "expected_decision": "SAFE",
+    "expected_source": "LOCAL_SAFE",
+    "expected_allow_auto": true
+  },
+  {
+    "id": "claude_non_bash_edit_file",
+    "description": "Live captured Claude Code v2.1.353 Edit file prompt flagged FAIL_SAFE for human review",
+    "pane": {
+      "target": "dev:0.0",
+      "id": "%10",
+      "title": "claude",
+      "window_name": "claude"
+    },
+    "captured_pane": "● Update(README.md)\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n Edit file\n README.md\n\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n 1  # Probe Repo\n 2 +Updated\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n\n Do you want to make this edit to README.md?\n ❯ 1. Yes\n   2. Yes, and switch to accept edits (auto-approve file edits and common file commands) for this session (shift+tab)\n   3. No\n\n tab to amend · ctrl+x r to report unwanted prompt · esc to cancel\n",
+    "expect_nil_prompt": false,
+    "expected_target": "claude",
+    "expected_approve_keys": [
+      "Enter"
+    ],
+    "expected_kind": "standard",
+    "expected_worker": "main",
+    "expected_command": "Edit file: README.md",
+    "expect_ambiguous": true,
+    "expected_decision": "REVIEW",
+    "expected_source": "FAIL_SAFE",
+    "expected_allow_auto": false
+  },
+  {
+    "id": "claude_non_bash_write_file_git_status_body",
+    "description": "Claude Code Write file prompt asking Do you want to proceed? is never misparsed as a safe Bash command even if file content is git status",
+    "pane": {
+      "target": "dev:0.0",
+      "id": "%10",
+      "title": "claude",
+      "window_name": "claude"
+    },
+    "captured_pane": "────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n Write file\n scripts/check.sh\n\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n git status\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n\n Do you want to proceed?\n ❯ 1. Yes\n   2. No\n\n tab to amend · ctrl+x r to report unwanted prompt · esc to cancel\n",
+    "expect_nil_prompt": false,
+    "expected_target": "claude",
+    "expected_approve_keys": [
+      "Enter"
+    ],
+    "expected_kind": "standard",
+    "expected_worker": "main",
+    "expected_command": "Write file: scripts/check.sh",
+    "expect_ambiguous": true,
+    "expected_decision": "REVIEW",
+    "expected_source": "FAIL_SAFE",
+    "expected_allow_auto": false
+  },
+  {
+    "id": "claude_workspace_trust_ignored",
+    "description": "Live captured Claude Code workspace trust dialog with default No, exit is ignored cleanly",
+    "pane": {
+      "target": "dev:0.0",
+      "id": "%10",
+      "title": "claude",
+      "window_name": "claude"
+    },
+    "captured_pane": "\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n Accessing workspace:\n\n /work/app\n\n Quick safety check: Is this a project you created or one you trust? (Like your own code, a well-known open source\n project, or work from your team). If not, take a moment to review what's in this folder first.\n\n Claude Code'll be able to read, edit, and execute files here.\n\n Security guide\n\n ❯ No, exit\n   Yes, I trust this folder\n\n Enter to confirm · Esc to cancel\n",
+    "expect_nil_prompt": true,
+    "expect_ambiguous": false,
+    "expected_allow_auto": false
+  },
+  {
+    "id": "claude_after_approve_inactive",
+    "description": "Live captured Claude Code idle composer screen after approval returns nil",
+    "pane": {
+      "target": "dev:0.0",
+      "id": "%10",
+      "title": "claude",
+      "window_name": "claude"
+    },
+    "captured_pane": "❯ case0\n\n  Ran 1 shell command\n\n● Done.\n\n✻ Cooked for 0s · done 5:15 PM\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n❯ \n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n  ⏸ manual mode on · ? for shortcuts · ← 6 agents\n",
+    "expect_nil_prompt": true,
+    "expect_ambiguous": false,
+    "expected_allow_auto": false
+  },
+  {
+    "id": "claude_answered_prompt_in_scrollback",
+    "description": "Historical Claude Code Bash prompt in scrollback with subsequent ● Done. output returns nil",
+    "pane": {
+      "target": "dev:0.0",
+      "id": "%10",
+      "title": "claude",
+      "window_name": "claude"
+    },
+    "captured_pane": "────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n Bash command\n\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n git status\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n\n Do you want to proceed?\n ❯ 1. Yes\n   4. No\n\n● Done.\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n❯ \n",
+    "expect_nil_prompt": true,
+    "expect_ambiguous": false,
+    "expected_allow_auto": false
+  },
+  {
+    "id": "codex_bash_single_line_safe",
+    "description": "Codex CLI v0.177.4 command approval prompt with safe git status and go test chain",
+    "pane": {
+      "target": "dev:0.2",
+      "id": "%12",
+      "title": "codex",
+      "window_name": "codex",
+      "session_key": "$1:1734200000"
+    },
+    "captured_pane": "• I’ll check repository status and run tests.\n\n    ▸ Running git status && go test ./...\n\n\n  Would you like to run the following command?\n\n  Environment: local\n\n  Reason: Check repository status and run the test suite.\n\n  $ git status && go test ./...\n\n\n› 1. Yes, proceed (y)\n  2. Yes, and don't ask again for commands that start with `git status` (p)\n  3. No, and tell Codex what to do differently (esc)\n\n  Press enter to confirm or esc to cancel\n",
+    "expect_nil_prompt": false,
+    "expected_target": "codex",
+    "expected_approve_keys": [
+      "Enter"
+    ],
+    "expected_kind": "standard",
+    "expected_worker": "main",
+    "expected_command": "git status && go test ./...",
+    "expect_ambiguous": false,
+    "expected_decision": "SAFE",
+    "expected_source": "LOCAL_SAFE",
+    "expected_allow_auto": true
+  },
+  {
+    "id": "codex_bash_chained_unfamiliar_failsafe",
+    "description": "Live captured Codex CLI v0.177.4 chained touch command falls back to FAIL_SAFE when AI unavailable",
+    "pane": {
+      "target": "dev:0.2",
+      "id": "%12",
+      "title": "codex",
+      "window_name": "codex"
+    },
+    "captured_pane": "• I’ll run git status && touch probe_test2.txt with escalated permissions.\n\n    ▸ Running git status && touch probe_test2.txt\n\n\n  Would you like to run the following command?\n\n  Environment: local\n\n  Reason: May I run git status && touch probe_test2.txt to check the repository and create the requested file?\n\n  $ git status && touch probe_test2.txt\n\n\n› 1. Yes, proceed (y)\n  2. Yes, and don't ask again for commands that start with `git status` (p)\n  3. No, and tell Codex what to do differently (esc)\n\n  Press enter to confirm or esc to cancel\n",
+    "expect_nil_prompt": false,
+    "expected_target": "codex",
+    "expected_approve_keys": [
+      "Enter"
+    ],
+    "expected_kind": "standard",
+    "expected_worker": "main",
+    "expected_command": "git status && touch probe_test2.txt",
+    "expect_ambiguous": false,
+    "expected_decision": "REVIEW",
+    "expected_source": "FAIL_SAFE",
+    "expected_allow_auto": false
+  },
+  {
+    "id": "codex_bash_multiline_wrapped_option",
+    "description": "Live captured Codex CLI v0.177.4 multi-line command with 2-space continuation and wrapped Option 2",
+    "pane": {
+      "target": "dev:0.2",
+      "id": "%12",
+      "title": "codex",
+      "window_name": "codex"
+    },
+    "captured_pane": "• I’ll run the exact two-line command with escalated permissions.\n\n    ▸ Running python3 -c \"import sys, platform; print(platform.system(), sys.version_info[:2])\" && …\n\n\n  Would you like to run the following command?\n\n  Environment: local\n\n  Reason: May I run the exact two-line command to display the system, Python version, and Git status?\n\n  $ python3 -c \"import sys, platform; print(platform.system(), sys.version_info[:2])\" &&\n  git status --short --branch\n\n\n› 1. Yes, proceed (y)\n  2. Yes, and don't ask again for commands that start with `python3 -c 'import sys, platform; print(platform.system(),\n     sys.version_info[:2])'` (p)\n  3. No, and tell Codex what to do differently (esc)\n\n  Press enter to confirm or esc to cancel\n",
+    "expect_nil_prompt": false,
+    "expected_target": "codex",
+    "expected_approve_keys": [
+      "Enter"
+    ],
+    "expected_kind": "standard",
+    "expected_worker": "main",
+    "expected_command": "python3 -c \"import sys, platform; print(platform.system(), sys.version_info[:2])\" &&\ngit status --short --branch",
+    "expect_ambiguous": false,
+    "mock_ai_decision": "SAFE",
+    "mock_ai_reason": "Read-only platform/version check and git status",
+    "expected_decision": "SAFE",
+    "expected_source": "CODEX_AI",
+    "expected_allow_auto": true
+  },
+  {
+    "id": "codex_bash_wrapped_bin_bash_lc_safe",
+    "description": "Codex CLI command wrapped in /bin/bash -lc single-quoted script unwraps to LOCAL_SAFE",
+    "pane": {
+      "target": "dev:0.2",
+      "id": "%12",
+      "title": "codex",
+      "window_name": "codex"
+    },
+    "captured_pane": "  Would you like to run the following command?\n\n  Environment: local\n\n  $ /bin/bash -lc 'git status && pytest -q'\n\n\n› 1. Yes, proceed (y)\n  2. Yes, and don't ask again for commands that start with `/bin/bash` (p)\n  3. No, and tell Codex what to do differently (esc)\n\n  Press enter to confirm or esc to cancel\n",
+    "expect_nil_prompt": false,
+    "expected_target": "codex",
+    "expected_approve_keys": [
+      "Enter"
+    ],
+    "expected_kind": "standard",
+    "expected_worker": "main",
+    "expected_command": "git status && pytest -q",
+    "expect_ambiguous": false,
+    "expected_decision": "SAFE",
+    "expected_source": "LOCAL_SAFE",
+    "expected_allow_auto": true
+  },
+  {
+    "id": "codex_bash_wrapped_double_quotes_safe",
+    "description": "Codex CLI command wrapped in bash -c double-quoted script without substitutions unwraps to LOCAL_SAFE",
+    "pane": {
+      "target": "dev:0.2",
+      "id": "%12",
+      "title": "codex",
+      "window_name": "codex"
+    },
+    "captured_pane": "  Would you like to run the following command?\n\n  Environment: local\n\n  $ bash -c \"ls -la && pwd\"\n\n\n› 1. Yes, proceed (y)\n  3. No, and tell Codex what to do differently (esc)\n\n  Press enter to confirm or esc to cancel\n",
+    "expect_nil_prompt": false,
+    "expected_target": "codex",
+    "expected_approve_keys": [
+      "Enter"
+    ],
+    "expected_kind": "standard",
+    "expected_worker": "main",
+    "expected_command": "ls -la && pwd",
+    "expect_ambiguous": false,
+    "expected_decision": "SAFE",
+    "expected_source": "LOCAL_SAFE",
+    "expected_allow_auto": true
+  },
+  {
+    "id": "codex_bash_wrapped_protected_inner",
+    "description": "Codex CLI login-shell wrapper containing sudo rm -rf is caught by PROTECTED rule",
+    "pane": {
+      "target": "dev:0.2",
+      "id": "%12",
+      "title": "codex",
+      "window_name": "codex"
+    },
+    "captured_pane": "  Would you like to run the following command?\n\n  Environment: local\n\n  $ /bin/bash -lc 'git status && sudo rm -rf /tmp/x'\n\n\n› 1. Yes, proceed (y)\n  3. No, and tell Codex what to do differently (esc)\n\n  Press enter to confirm or esc to cancel\n",
+    "expect_nil_prompt": false,
+    "expected_target": "codex",
+    "expected_approve_keys": [
+      "Enter"
+    ],
+    "expected_kind": "standard",
+    "expected_worker": "main",
+    "expected_command": "git status && sudo rm -rf /tmp/x",
+    "expect_ambiguous": false,
+    "expected_decision": "REVIEW",
+    "expected_source": "PROTECTED",
+    "expected_allow_auto": false
+  },
+  {
+    "id": "codex_bash_wrapped_double_quote_cmd_sub_rejected",
+    "description": "Codex CLI double-quoted bash -lc wrapper with outer $(whoami) is rejected from unwrapping and LOCAL_SAFE",
+    "pane": {
+      "target": "dev:0.2",
+      "id": "%12",
+      "title": "codex",
+      "window_name": "codex"
+    },
+    "captured_pane": "  Would you like to run the following command?\n\n  Environment: local\n\n  $ bash -lc \"ls $(whoami)\"\n\n\n› 1. Yes, proceed (y)\n  3. No, and tell Codex what to do differently (esc)\n\n  Press enter to confirm or esc to cancel\n",
+    "expect_nil_prompt": false,
+    "expected_target": "codex",
+    "expected_approve_keys": [
+      "Enter"
+    ],
+    "expected_kind": "standard",
+    "expected_worker": "main",
+    "expected_command": "bash -lc \"ls $(whoami)\"",
+    "expect_ambiguous": false,
+    "mock_ai_decision": "REVIEW",
+    "mock_ai_reason": "Outer command substitution inside double-quoted shell invocation",
+    "expected_decision": "REVIEW",
+    "expected_source": "CODEX_AI",
+    "expected_allow_auto": false
+  },
+  {
+    "id": "codex_bash_wrapped_trailing_tokens_rejected",
+    "description": "Codex CLI /bin/bash -lc with trailing && rm outside quotes is not unwrapped to safe inner command",
+    "pane": {
+      "target": "dev:0.2",
+      "id": "%12",
+      "title": "codex",
+      "window_name": "codex"
+    },
+    "captured_pane": "  Would you like to run the following command?\n\n  Environment: local\n\n  $ /bin/bash -lc 'git status' && rm secret.txt\n\n\n› 1. Yes, proceed (y)\n  3. No, and tell Codex what to do differently (esc)\n\n  Press enter to confirm or esc to cancel\n",
+    "expect_nil_prompt": false,
+    "expected_target": "codex",
+    "expected_approve_keys": [
+      "Enter"
+    ],
+    "expected_kind": "standard",
+    "expected_worker": "main",
+    "expected_command": "/bin/bash -lc 'git status' && rm secret.txt",
+    "expect_ambiguous": false,
+    "expected_decision": "REVIEW",
+    "expected_source": "LOCAL_REVIEW",
+    "expected_allow_auto": false
+  },
+  {
+    "id": "codex_non_bash_apply_patch",
+    "description": "Live captured Codex CLI v0.177.4 apply_patch file edit dialog flagged FAIL_SAFE for human review",
+    "pane": {
+      "target": "dev:0.2",
+      "id": "%12",
+      "title": "codex",
+      "window_name": "codex"
+    },
+    "captured_pane": "• Edited README.md (+1 -0)\n    2 +Hello world\n    + Show details\n\n\n  Would you like to make the following edits?\n\n  Description: Apply proposed file edits\n  Destination: /work/app/README.md\n\n\n› 1. Yes, proceed (y)\n  2. Yes, and don't ask again for these files (a)\n  3. No, and tell Codex what to do differently (esc)\n\n  Press enter to confirm or esc to cancel\n",
+    "expect_nil_prompt": false,
+    "expected_target": "codex",
+    "expected_approve_keys": [
+      "Enter"
+    ],
+    "expected_kind": "standard",
+    "expected_worker": "main",
+    "expected_command": "Would you like to make the following edits? (/work/app/README.md)",
+    "expect_ambiguous": true,
+    "expected_decision": "REVIEW",
+    "expected_source": "FAIL_SAFE",
+    "expected_allow_auto": false
+  },
+  {
+    "id": "codex_workspace_trust_ignored",
+    "description": "Live captured Codex CLI Folder access workspace trust dialog is ignored cleanly",
+    "pane": {
+      "target": "dev:0.2",
+      "id": "%12",
+      "title": "codex",
+      "window_name": "codex"
+    },
+    "captured_pane": "\n  Folder access\n  /work/app\n\n  Trust this folder? Codex can read, edit, and run files here, subject to your permission settings. Folder settings\n  can run code automatically, even without a model request. Continue only if you trust these files. Your trust\n  decision will be saved.\n\n› 1. Trust and continue\n  2. Back to Agent Command Center\n\n  enter continue · esc back · ^c quit\n",
+    "expect_nil_prompt": true,
+    "expect_ambiguous": false,
+    "expected_allow_auto": false
+  },
+  {
+    "id": "codex_startup_update_ignored",
+    "description": "Live captured Codex CLI startup Update available dialog is ignored cleanly",
+    "pane": {
+      "target": "dev:0.2",
+      "id": "%12",
+      "title": "codex",
+      "window_name": "codex"
+    },
+    "captured_pane": "\n  Update available · 0.177.4 → 0.178.0\n  Release notes: https://github.com/openai/codex/releases/latest\n\n› 1. Update now (runs `npm install -g @openai/codex`)\n  2. Skip\n  3. Skip until next version\n\n  enter continue · esc skip\n",
+    "expect_nil_prompt": true,
+    "expect_ambiguous": false,
+    "expected_allow_auto": false
+  },
+  {
+    "id": "codex_after_approve_inactive",
+    "description": "Live captured Codex CLI idle composer screen after previous approvals returns nil",
+    "pane": {
+      "target": "dev:0.2",
+      "id": "%12",
+      "title": "codex",
+      "window_name": "codex"
+    },
+    "captured_pane": "✔ You approved codex to run git status && touch probe_test2.txt this time\n\n• Ran the exact command with escalated permissions successfully. git status reported untracked probe_test.txt, and\n  probe_test2.txt was created.\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n› Ask Codex to do anything\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n  GPT-6.1-Sol low · /work/app · Request approval for uname\n  ← for agents · ? for shortcuts\n",
+    "expect_nil_prompt": true,
+    "expect_ambiguous": false,
+    "expected_allow_auto": false
   }
 ]

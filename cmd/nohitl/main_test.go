@@ -61,7 +61,7 @@ func TestCLIVersionHelpCacheSafeAndRuleSafe(t *testing.T) {
 		t.Fatalf("expected positional [session] in usage: %q", helpText)
 	}
 	for _, flagName := range []string{
-		"-s", "--session", "--list-sessions", "--rules", "--cache",
+		"-s", "--session", "-t", "--target", "--list-sessions", "--rules", "--cache",
 		"--ai", "--ai-model", "--print-default-rules",
 		"--dry-run", "--full-auto", "--no-ai", "--dump-pane",
 		"--cache-safe", "--rule-safe", "--version",
@@ -82,6 +82,9 @@ func TestCLIVersionHelpCacheSafeAndRuleSafe(t *testing.T) {
 	}
 	if printed.AI.Provider != "codex" || !printed.AI.Enabled || len(printed.ProtectedPatterns) == 0 {
 		t.Fatalf("unexpected --print-default-rules content: %+v", printed)
+	}
+	if printed.Target != "auto" || len(printed.Targets) < 3 {
+		t.Fatalf("expected target=auto and >=3 built-in targets in --print-default-rules, got target=%q targets=%d", printed.Target, len(printed.Targets))
 	}
 
 	dir := t.TempDir()
@@ -205,5 +208,34 @@ func TestCLISessionShorthandPositionalAndListSessions(t *testing.T) {
 	stderr.Reset()
 	if rc := runWithTmux([]string{"-s", "sess1", "sess2"}, &stdout, &stderr, tmPos); rc != 2 {
 		t.Fatalf("expected exit code 2 when both -s and positional session provided, got %d", rc)
+	}
+
+	// -t claude --dump-pane detects claude prompt while -t codex ignores it
+	claudeDump := &stubTmuxClient{
+		panes:    []types.Pane{{Target: "dev:0.0", ID: "%0", Title: "claude", WindowName: "claude"}},
+		captured: "────────────────────────────────────────\n Bash command\n\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n git status\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n\n Do you want to proceed?\n ❯ 1. Yes\n   4. No\n\n tab to amend · esc to cancel\n",
+	}
+	stdout.Reset()
+	stderr.Reset()
+	if rc := runWithTmux([]string{"-t", "claude", "--dump-pane", "dev"}, &stdout, &stderr, claudeDump); rc != 0 {
+		t.Fatalf("-t claude --dump-pane failed: rc=%d stderr=%q", rc, stderr.String())
+	}
+	if !strings.Contains(stdout.String(), `target="claude"`) || !strings.Contains(stdout.String(), `cmd="git status"`) {
+		t.Fatalf("expected claude prompt detected with -t claude, got %q", stdout.String())
+	}
+
+	stdout.Reset()
+	stderr.Reset()
+	if rc := runWithTmux([]string{"--target", "codex", "--dump-pane", "dev"}, &stdout, &stderr, claudeDump); rc != 0 {
+		t.Fatalf("--target codex --dump-pane failed: rc=%d stderr=%q", rc, stderr.String())
+	}
+	if !strings.Contains(stdout.String(), "no active permission prompt detected") {
+		t.Fatalf("expected claude prompt ignored with --target codex, got %q", stdout.String())
+	}
+
+	stdout.Reset()
+	stderr.Reset()
+	if rc := runWithTmux([]string{"-t", "unknown-cli", "--dump-pane", "dev"}, &stdout, &stderr, claudeDump); rc != 1 {
+		t.Fatalf("expected rc=1 for unknown --target, got %d", rc)
 	}
 }

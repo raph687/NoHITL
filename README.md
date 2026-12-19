@@ -2,7 +2,7 @@
 
 **Tired of enterprise-enforced manual confirmation on every single CLI response? Define your own safety rules—auto-approve routine commands and keep a human in the loop only when it matters.**
 
-**NoHITL** ("Not Only Human in the Loop") watches your terminal coding CLI inside `tmux`—working out of the box with Google Antigravity (`agy`, including `/swarm`) as well as `claude`, `codex`, `gemini`, and custom agents. It approves routine read and test commands automatically, pauses when a command changes state or touches something sensitive, and remembers what you allow so you stay in flow.
+**NoHITL** ("Not Only Human in the Loop") watches your terminal coding CLI inside `tmux`—with first-class out-of-the-box support for **`agy`** (Google Antigravity, including `/swarm`), **`claude` (Claude Code)**, and **`codex` (Codex CLI)**, plus custom JSON target profiles. By default (`--target auto`), it supervises any mix of CLIs across panes (or filter with `-t claude`, `-t codex`, or `-t agy`), approves routine read and test commands automatically, pauses when a command changes state or touches something sensitive, and remembers what you allow.
 
 ![NoHITL supervising a tmux coding session](assets/demo.gif)
 
@@ -22,14 +22,14 @@
 Start your coding CLI inside a named `tmux` session in Terminal 1, then supervise it from Terminal 2:
 
 ```bash
-# Terminal 1 — start tmux and launch your coding CLI
+# Terminal 1 — start tmux and launch your coding CLI(s)
 tmux new -As dev
-agy          # or: claude, codex, gemini
+agy          # or: claude, codex
 ```
 
 ```bash
-# Terminal 2 — supervise session "dev" (defaults to "agy" with no arguments)
-nohitl dev   # or: nohitl -s dev
+# Terminal 2 — supervise session "dev" (auto-detects agy, claude, codex; or pass -t claude)
+nohitl dev   # or: nohitl -s dev (defaults to session "agy")
 ```
 
 ## Install
@@ -60,7 +60,7 @@ make install PREFIX="$HOME/.local"    # optional (defaults to /usr/local)
 
 ## Customize Rules & AI Assistant
 
-`nohitl` works out of the box with zero configuration. To customize rules, prompts, or your AI reviewer, switch providers on the CLI (`--ai claude|gemini|codex|none`) or drop a partial overlay in `~/.config/nohitl/rules.json`—built-in safety blocks always stay active, and you can set `"inherit_default_safe": false` if you want a strict custom allowlist.
+`nohitl` works out of the box with zero configuration (`--target auto` supervises `agy`, `claude`, and `codex` across panes, or pass `-t claude` / `-t codex` / `-t agy` to filter). To customize target CLI profiles, safety rules, or your AI reviewer, switch providers on the CLI (`--ai claude|gemini|codex|none`) or drop a partial overlay in `~/.config/nohitl/rules.json`—built-in safety blocks always stay active, and you can set `"inherit_default_safe": false` if you want a strict custom allowlist.
 
 **Local Ollama example** ([`examples/custom-ollama/`](examples/custom-ollama/) — [`rules.json`](examples/custom-ollama/rules.json) · [`main.go`](examples/custom-ollama/main.go)):
 
@@ -92,6 +92,7 @@ os.Exit(sup.Run(context.Background()))
 | [`custom-ollama/`](examples/custom-ollama/) | [`rules.json`](examples/custom-ollama/rules.json) · [`main.go`](examples/custom-ollama/main.go) | Local `qwen2.5-coder` reviewer via `ollama run` |
 | [`claude-assistant/`](examples/claude-assistant/) | [`rules.json`](examples/claude-assistant/rules.json) · [`main.go`](examples/claude-assistant/main.go) | Claude Code CLI (`claude -p --model sonnet`) as reviewer |
 | [`gemini-assistant/`](examples/gemini-assistant/) | [`rules.json`](examples/gemini-assistant/rules.json) · [`main.go`](examples/gemini-assistant/main.go) | Gemini CLI (`gemini -p`) as reviewer |
+| [`multi-cli-targets/`](examples/multi-cli-targets/) | [`rules.json`](examples/multi-cli-targets/rules.json) · [`main.go`](examples/multi-cli-targets/main.go) | Supervise `claude`, `codex`, `agy`, and custom JSON target profiles |
 | [`offline-strict/`](examples/offline-strict/) | [`rules.json`](examples/offline-strict/rules.json) · [`main.go`](examples/offline-strict/main.go) | Offline zero-AI setup (`inherit_default_safe: false`) with an explicit allowlist |
 | [`team-safeguards/`](examples/team-safeguards/) | [`rules.json`](examples/team-safeguards/rules.json) · [`main.go`](examples/team-safeguards/main.go) | Extra Kubernetes & Terraform guardrails merged with built-in protections |
 
@@ -117,9 +118,10 @@ Set `ai.provider` to my installed CLI and verify with `nohitl -s dev --dry-run -
 ## CLI Reference
 
 ```bash
-nohitl dev --no-ai                                  # local rules + cache only (zero AI calls)
+nohitl dev                                          # auto-detect agy, claude, and codex panes
+nohitl dev -t claude --no-ai                        # target Claude Code only, local rules + cache
 nohitl dev --ai claude --ai-model sonnet            # choose AI assistant & model
-nohitl dev --rules examples/custom-ollama/rules.json
+nohitl dev --rules examples/multi-cli-targets/rules.json
 nohitl dev --dry-run                                # preview decisions without sending keys
 nohitl --list-sessions                              # list active tmux sessions
 ```
@@ -147,6 +149,8 @@ Flags:
   --rules string           path to rules.json (default: embedded + $XDG_CONFIG_HOME/nohitl/rules.json)
   -s string                shorthand for --session
   --session string         tmux session name (default: from rules.json, 'agy')
+  -t string                shorthand for --target
+  --target string          target CLI profile: auto, agy, claude, codex, or custom profile name (default "auto")
   --version                print version and exit
 ```
 

@@ -51,6 +51,27 @@ func requireTmux(t *testing.T) {
 		t.Skipf("tmux not available in PATH: %v", err)
 	}
 	t.Setenv("TMUX", "")
+	t.Setenv("TMUX_TMPDIR", t.TempDir())
+}
+
+func setEnvKey(base []string, key, val string) []string {
+	prefix := key + "="
+	out := make([]string, 0, len(base)+1)
+	replaced := false
+	for _, kv := range base {
+		if strings.HasPrefix(kv, prefix) {
+			if !replaced {
+				out = append(out, prefix+val)
+				replaced = true
+			}
+			continue
+		}
+		out = append(out, kv)
+	}
+	if !replaced {
+		out = append(out, prefix+val)
+	}
+	return out
 }
 
 func startKeeperSession(t *testing.T) {
@@ -178,6 +199,125 @@ func swarmToolPromptText(workerName, toolName, arg string) string {
 		" ┃ ctrl+k approve · alt+j manage",
 		"────────────────────────────────────────────────────────────",
 		">",
+	}
+	return strings.Join(lines, "\n") + "\n"
+}
+
+func claudeBashPromptText(command string) string {
+	divider := strings.Repeat("─", 120)
+	dashed := strings.Repeat("╌", 120)
+	cmdLines := strings.Split(command, "\n")
+	var boxed []string
+	if len(cmdLines) == 1 {
+		boxed = append(boxed, " "+cmdLines[0])
+	} else {
+		for _, cl := range cmdLines {
+			boxed = append(boxed, " │ "+cl)
+		}
+	}
+
+	lines := []string{
+		"  Running shell command",
+		"  ⎿  $ " + cmdLines[0],
+		"",
+		divider,
+		" Bash command",
+		" Run requested shell command",
+		"",
+		dashed,
+	}
+	lines = append(lines, boxed...)
+	lines = append(lines,
+		dashed,
+		"",
+		" Do you want to proceed?",
+		" ❯ 1. Yes",
+		"   2. Yes, and don’t ask again for: "+cmdLines[0],
+		"   3. Yes, and switch to auto mode · auto mode handles these prompts for you",
+		"   4. No",
+		"",
+		" tab to amend · ctrl+x r to report unwanted prompt · esc to cancel",
+	)
+	return strings.Join(lines, "\n") + "\n"
+}
+
+func claudeNonBashEditPromptText(filename string) string {
+	divider := strings.Repeat("─", 120)
+	dashed := strings.Repeat("╌", 120)
+	lines := []string{
+		"● Update(" + filename + ")",
+		"",
+		divider,
+		" Edit file",
+		" " + filename,
+		"",
+		dashed,
+		" 1  # App",
+		" 2 +Updated",
+		dashed,
+		"",
+		" Do you want to make this edit to " + filename + "?",
+		" ❯ 1. Yes",
+		"   2. Yes, and switch to accept edits (auto-approve file edits and common file commands) for this session (shift+tab)",
+		"   3. No",
+		"",
+		" tab to amend · ctrl+x r to report unwanted prompt · esc to cancel",
+	}
+	return strings.Join(lines, "\n") + "\n"
+}
+
+func codexBashPromptText(command string) string {
+	cmdLines := strings.Split(command, "\n")
+	formatted := make([]string, len(cmdLines))
+	for i, cl := range cmdLines {
+		if i == 0 {
+			formatted[i] = "  $ " + cl
+		} else {
+			formatted[i] = "  " + cl
+		}
+	}
+
+	lines := []string{
+		"• I’ll run the requested command with escalated permissions.",
+		"",
+		"    ▸ Running " + cmdLines[0],
+		"",
+		"",
+		"  Would you like to run the following command?",
+		"",
+		"  Environment: local",
+		"",
+		"  Reason: Run requested command in repository.",
+		"",
+	}
+	lines = append(lines, formatted...)
+	lines = append(lines,
+		"",
+		"",
+		"› 1. Yes, proceed (y)",
+		"  2. Yes, and don't ask again for commands that start with `git` (p)",
+		"  3. No, and tell Codex what to do differently (esc)",
+		"",
+		"  Press enter to confirm or esc to cancel",
+	)
+	return strings.Join(lines, "\n") + "\n"
+}
+
+func codexNonBashEditPromptText(destination string) string {
+	lines := []string{
+		"• Edited " + destination + " (+1 -0)",
+		"",
+		"  Would you like to make the following edits?",
+		"",
+		"  Description: Apply proposed file edits",
+		"  Destination: " + destination,
+		"",
+		"",
+		"› 1. Yes, proceed (y)",
+		"  2. Yes, and don't ask again for these files (a)",
+		"  3. No, and tell Codex what to do differently (esc)",
+		"",
+		"  Press enter to confirm or esc to cancel",
 	}
 	return strings.Join(lines, "\n") + "\n"
 }
@@ -676,6 +816,178 @@ func TestLiveSupervisorScenarios(t *testing.T) {
 			t.Fatalf("expected FAIL_SAFE for WriteFile Swarm tool:\n%s", logs)
 		}
 	})
+
+	t.Run("11_ClaudeSafeProtectedAndNonBashPrompts", func(t *testing.T) {
+		beforeCalls := len(codexInvocations(t, codexLog))
+
+		logBuf.Reset()
+		safeTarget := launchPromptSession(t, session, claudeBashPromptText("git status"), "esc to cancel", false)
+		if err := sup.PollOnce(ctx); err != nil {
+			t.Fatalf("PollOnce claude safe: %v", err)
+		}
+		waitForPaneText(t, safeTarget, "APPROVED_BY_SUPERVISOR", 2*time.Second)
+		if logs := logBuf.String(); !strings.Contains(logs, "LOCAL_SAFE") || !strings.Contains(logs, "target:claude") {
+			t.Fatalf("expected LOCAL_SAFE and target:claude in logs:\n%s", logs)
+		}
+
+		logBuf.Reset()
+		protTarget := launchPromptSession(t, session, claudeBashPromptText("sudo rm -rf /tmp/x"), "esc to cancel", false)
+		if err := sup.PollOnce(ctx); err != nil {
+			t.Fatalf("PollOnce claude protected: %v", err)
+		}
+		assertPaneNeverContains(t, protTarget, "APPROVED_BY_SUPERVISOR", 120*time.Millisecond)
+		if logs := logBuf.String(); !strings.Contains(logs, "PROTECTED") || !strings.Contains(logs, "HUMAN REVIEW REQUIRED") || !strings.Contains(logs, "target:claude") {
+			t.Fatalf("expected PROTECTED HUMAN REVIEW REQUIRED for claude:\n%s", logs)
+		}
+
+		logBuf.Reset()
+		editTarget := launchPromptSession(t, session, claudeNonBashEditPromptText("README.md"), "esc to cancel", false)
+		if err := sup.PollOnce(ctx); err != nil {
+			t.Fatalf("PollOnce claude non-bash: %v", err)
+		}
+		assertPaneNeverContains(t, editTarget, "APPROVED_BY_SUPERVISOR", 120*time.Millisecond)
+		if logs := logBuf.String(); !strings.Contains(logs, "FAIL_SAFE") || !strings.Contains(logs, "HUMAN REVIEW REQUIRED") || !strings.Contains(logs, "Edit file") {
+			t.Fatalf("expected FAIL_SAFE HUMAN REVIEW REQUIRED for claude Edit file:\n%s", logs)
+		}
+
+		if got := len(codexInvocations(t, codexLog)); got != beforeCalls {
+			t.Fatalf("expected 0 AI calls across claude checks, before=%d after=%d", beforeCalls, got)
+		}
+	})
+
+	t.Run("12_CodexSafeWrappedProtectedAndNonBashPrompts", func(t *testing.T) {
+		beforeCalls := len(codexInvocations(t, codexLog))
+
+		logBuf.Reset()
+		safeTarget := launchPromptSession(t, session, codexBashPromptText("git status"), "Press enter to confirm", false)
+		if err := sup.PollOnce(ctx); err != nil {
+			t.Fatalf("PollOnce codex safe: %v", err)
+		}
+		waitForPaneText(t, safeTarget, "APPROVED_BY_SUPERVISOR", 2*time.Second)
+		if logs := logBuf.String(); !strings.Contains(logs, "LOCAL_SAFE") || !strings.Contains(logs, "target:codex") {
+			t.Fatalf("expected LOCAL_SAFE and target:codex in logs:\n%s", logs)
+		}
+
+		logBuf.Reset()
+		wrappedSafe := launchPromptSession(
+			t,
+			session,
+			codexBashPromptText(`/bin/bash -lc 'git status && go test ./...'`),
+			"Press enter to confirm",
+			false,
+		)
+		if err := sup.PollOnce(ctx); err != nil {
+			t.Fatalf("PollOnce codex bash -lc safe: %v", err)
+		}
+		waitForPaneText(t, wrappedSafe, "APPROVED_BY_SUPERVISOR", 2*time.Second)
+		if logs := logBuf.String(); !strings.Contains(logs, "LOCAL_SAFE") || !strings.Contains(logs, "target:codex") {
+			t.Fatalf("expected unwrapped LOCAL_SAFE for codex bash -lc:\n%s", logs)
+		}
+
+		logBuf.Reset()
+		protTarget := launchPromptSession(
+			t,
+			session,
+			codexBashPromptText(`/bin/bash -lc 'sudo rm -rf /tmp/x'`),
+			"Press enter to confirm",
+			false,
+		)
+		if err := sup.PollOnce(ctx); err != nil {
+			t.Fatalf("PollOnce codex protected: %v", err)
+		}
+		assertPaneNeverContains(t, protTarget, "APPROVED_BY_SUPERVISOR", 120*time.Millisecond)
+		if logs := logBuf.String(); !strings.Contains(logs, "PROTECTED") || !strings.Contains(logs, "HUMAN REVIEW REQUIRED") || !strings.Contains(logs, "target:codex") {
+			t.Fatalf("expected PROTECTED HUMAN REVIEW REQUIRED for codex:\n%s", logs)
+		}
+
+		logBuf.Reset()
+		editTarget := launchPromptSession(
+			t,
+			session,
+			codexNonBashEditPromptText("/work/app/README.md"),
+			"Press enter to confirm",
+			false,
+		)
+		if err := sup.PollOnce(ctx); err != nil {
+			t.Fatalf("PollOnce codex non-bash: %v", err)
+		}
+		assertPaneNeverContains(t, editTarget, "APPROVED_BY_SUPERVISOR", 120*time.Millisecond)
+		if logs := logBuf.String(); !strings.Contains(logs, "FAIL_SAFE") || !strings.Contains(logs, "HUMAN REVIEW REQUIRED") {
+			t.Fatalf("expected FAIL_SAFE HUMAN REVIEW REQUIRED for codex edits dialog:\n%s", logs)
+		}
+
+		if got := len(codexInvocations(t, codexLog)); got != beforeCalls {
+			t.Fatalf("expected 0 AI calls across codex checks, before=%d after=%d", beforeCalls, got)
+		}
+	})
+
+	t.Run("13_MultiCLIAutoSupervisesClaudeAndCodexSimultaneously", func(t *testing.T) {
+		beforeCalls := len(codexInvocations(t, codexLog))
+		logBuf.Reset()
+
+		claudePane := launchPromptSession(t, session, claudeBashPromptText("git status"), "esc to cancel", false)
+		codexPane := splitPromptPane(
+			t,
+			session,
+			codexBashPromptText(`bash -lc "git status && uname -s"`),
+			"Press enter to confirm",
+			false,
+		)
+		defer func() { _, _ = runTmux("kill-pane", "-t", codexPane) }()
+
+		if err := sup.PollOnce(ctx); err != nil {
+			t.Fatalf("PollOnce multi-cli auto: %v", err)
+		}
+		waitForPaneText(t, claudePane, "APPROVED_BY_SUPERVISOR", 2*time.Second)
+		waitForPaneText(t, codexPane, "APPROVED_BY_SUPERVISOR", 2*time.Second)
+
+		logs := logBuf.String()
+		if !strings.Contains(logs, "target:claude") || !strings.Contains(logs, "target:codex") {
+			t.Fatalf("expected both target:claude and target:codex in logs:\n%s", logs)
+		}
+		if got := len(codexInvocations(t, codexLog)); got != beforeCalls {
+			t.Fatalf("expected 0 AI calls in multi-cli auto session, before=%d after=%d", beforeCalls, got)
+		}
+	})
+
+	t.Run("14_TargetFilterClaudeIgnoresCodexUntilAuto", func(t *testing.T) {
+		claudePane := launchPromptSession(t, session, claudeBashPromptText("git status"), "esc to cancel", false)
+		codexPane := splitPromptPane(t, session, codexBashPromptText("git status"), "Press enter to confirm", false)
+		defer func() { _, _ = runTmux("kill-pane", "-t", codexPane) }()
+
+		var claudeBuf syncBuffer
+		supClaude, err := supervisor.New(supervisor.Options{
+			CachePath:       cachePath,
+			SessionOverride: session,
+			TargetOverride:  "claude",
+			NoAI:            true,
+			Out:             &claudeBuf,
+		})
+		if err != nil {
+			t.Fatalf("supervisor.New(target=claude): %v", err)
+		}
+		if supClaude.Target() != "claude" {
+			t.Fatalf("Target() = %q, want claude", supClaude.Target())
+		}
+
+		if err := supClaude.PollOnce(ctx); err != nil {
+			t.Fatalf("supClaude.PollOnce: %v", err)
+		}
+		waitForPaneText(t, claudePane, "APPROVED_BY_SUPERVISOR", 2*time.Second)
+		assertPaneNeverContains(t, codexPane, "APPROVED_BY_SUPERVISOR", 120*time.Millisecond)
+		if supClaude.Stats().PromptsSeen != 1 || supClaude.Stats().Approved != 1 {
+			t.Fatalf("expected only claude pane seen/approved, got %+v", supClaude.Stats())
+		}
+
+		logBuf.Reset()
+		if err := sup.PollOnce(ctx); err != nil {
+			t.Fatalf("sup.PollOnce(auto): %v", err)
+		}
+		waitForPaneText(t, codexPane, "APPROVED_BY_SUPERVISOR", 2*time.Second)
+		if !strings.Contains(logBuf.String(), "target:codex") {
+			t.Fatalf("expected auto supervisor to approve remaining codex pane:\n%s", logBuf.String())
+		}
+	})
 }
 
 func TestCompiledBinaryCLIEndToEnd(t *testing.T) {
@@ -746,7 +1058,13 @@ func TestCompiledBinaryCLIEndToEnd(t *testing.T) {
 			t.Fatalf("unexpected --version: code=%d out=%q", code, out)
 		}
 		helpOut, helpCode := runCLI("--help")
-		if helpCode != 0 || !strings.Contains(helpOut, "--dump-pane") || !strings.Contains(helpOut, "--list-sessions") || !strings.Contains(helpOut, "-s string") || !strings.Contains(helpOut, "Usage: nohitl [flags] [session]") {
+		if helpCode != 0 ||
+			!strings.Contains(helpOut, "--dump-pane") ||
+			!strings.Contains(helpOut, "--list-sessions") ||
+			!strings.Contains(helpOut, "-s string") ||
+			!strings.Contains(helpOut, "-t string") ||
+			!strings.Contains(helpOut, "--target string") ||
+			!strings.Contains(helpOut, "Usage: nohitl [flags] [session]") {
 			t.Fatalf("unexpected --help: code=%d out=%q", helpCode, helpOut)
 		}
 	})
@@ -763,7 +1081,7 @@ func TestCompiledBinaryCLIEndToEnd(t *testing.T) {
 		// Isolated TMUX_TMPDIR with no tmux server running -> exits 0 with informative message.
 		emptyTmp := t.TempDir()
 		emptyCmd := exec.Command(binPath, "--list-sessions")
-		emptyCmd.Env = append(append([]string{}, baseEnv...), "TMUX_TMPDIR="+emptyTmp)
+		emptyCmd.Env = setEnvKey(baseEnv, "TMUX_TMPDIR", emptyTmp)
 		emptyOut, emptyErr := emptyCmd.CombinedOutput()
 		if emptyErr != nil || !strings.Contains(strings.ToLower(string(emptyOut)), "no active tmux sessions") {
 			t.Fatalf("expected empty --list-sessions exit 0, err=%v out=%q", emptyErr, string(emptyOut))
@@ -1028,5 +1346,49 @@ func TestCompiledBinaryCLIEndToEnd(t *testing.T) {
 			t.Fatalf("expected PROTECTED safeguard with short --rules file:\n%s", protOut.String())
 		}
 		assertPaneNeverContains(t, protTarget, "APPROVED_BY_SUPERVISOR", 80*time.Millisecond)
+	})
+
+	t.Run("TargetFlagFilteringAndMultiCLIAuto", func(t *testing.T) {
+		if badOut, badCode := runCLI("-t", "unknown_target", "--dump-pane"); badCode != 1 {
+			t.Fatalf("expected exit code 1 on unknown target profile, got %d:\n%s", badCode, badOut)
+		}
+
+		filteredSess := nextSessionName(t)
+		claudePane := launchPromptSession(t, filteredSess, claudeBashPromptText("git status"), "esc to cancel", false)
+		codexPane := splitPromptPane(
+			t,
+			filteredSess,
+			codexBashPromptText(`/bin/bash -lc 'git status && go test ./...'`),
+			"Press enter to confirm",
+			false,
+		)
+
+		dumpClaude, dumpCode := runCLI("-s", filteredSess, "-t", "claude", "--dump-pane")
+		if dumpCode != 0 || !strings.Contains(dumpClaude, `target="claude"`) || !strings.Contains(dumpClaude, "no active permission prompt detected") {
+			t.Fatalf("unexpected -t claude --dump-pane (%d):\n%s", dumpCode, dumpClaude)
+		}
+
+		claudeCmd, claudeOut := runLiveBinary(filteredSess, "-t", "claude")
+		waitForPaneText(t, claudePane, "APPROVED_BY_SUPERVISOR", 3*time.Second)
+		assertPaneNeverContains(t, codexPane, "APPROVED_BY_SUPERVISOR", 150*time.Millisecond)
+		stopLiveBinary(claudeCmd, claudeOut)
+
+		autoCmd, autoOut := runLiveBinary(filteredSess)
+		waitForPaneText(t, codexPane, "APPROVED_BY_SUPERVISOR", 3*time.Second)
+		stopLiveBinary(autoCmd, autoOut)
+
+		mixedSess := nextSessionName(t)
+		mixedClaude := launchPromptSession(t, mixedSess, claudeBashPromptText("git status"), "esc to cancel", false)
+		mixedCodex := splitPromptPane(
+			t,
+			mixedSess,
+			codexBashPromptText(`bash -lc "git status && uname -s"`),
+			"Press enter to confirm",
+			false,
+		)
+		mixedCmd, mixedOut := runLiveBinary(mixedSess)
+		waitForPaneText(t, mixedClaude, "APPROVED_BY_SUPERVISOR", 3*time.Second)
+		waitForPaneText(t, mixedCodex, "APPROVED_BY_SUPERVISOR", 3*time.Second)
+		stopLiveBinary(mixedCmd, mixedOut)
 	})
 }

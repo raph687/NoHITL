@@ -29,8 +29,8 @@ func TestScenariosCorpus(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadScenarios: %v", err)
 	}
-	if len(scenarios) < 32 {
-		t.Fatalf("expected at least 32 scenarios, got %d", len(scenarios))
+	if len(scenarios) < 50 {
+		t.Fatalf("expected at least 50 scenarios, got %d", len(scenarios))
 	}
 
 	validSources := map[types.Source]bool{
@@ -110,6 +110,55 @@ func TestDefaultRulesUnmarshalAndCompile(t *testing.T) {
 	}
 	if len(rules.Parser.TruncationMarkers) == 0 {
 		t.Fatal("expected non-empty truncation_markers")
+	}
+	if rules.Target != "auto" {
+		t.Fatalf("rules.Target = %q, want auto", rules.Target)
+	}
+	for _, wantTarget := range []string{"agy", "claude", "codex"} {
+		prof, ok := rules.Targets[wantTarget]
+		if !ok {
+			t.Fatalf("missing built-in target profile %q in default_rules.json", wantTarget)
+		}
+		if len(prof.ApproveKeys) == 0 {
+			t.Errorf("target %q missing approve_keys", wantTarget)
+		}
+		for _, pat := range prof.ShellHeaders {
+			if _, err := regexp.Compile(pat); err != nil {
+				t.Errorf("target %q shell_header %q failed to compile: %v", wantTarget, pat, err)
+			}
+		}
+		for _, pat := range prof.NonShellHeaders {
+			if _, err := regexp.Compile(pat); err != nil {
+				t.Errorf("target %q non_shell_header %q failed to compile: %v", wantTarget, pat, err)
+			}
+		}
+		for _, pat := range []string{prof.CommandBlockStart, prof.CommandBlockEnd} {
+			if pat != "" {
+				if _, err := regexp.Compile(pat); err != nil {
+					t.Errorf("target %q command_block %q failed to compile: %v", wantTarget, pat, err)
+				}
+			}
+		}
+		for _, pat := range prof.CommandPrefixes {
+			if _, err := regexp.Compile(pat); err != nil {
+				t.Errorf("target %q command_prefix %q failed to compile: %v", wantTarget, pat, err)
+			}
+		}
+		for _, pat := range prof.PromptTriggers {
+			if _, err := regexp.Compile(pat); err != nil {
+				t.Errorf("target %q prompt_trigger %q failed to compile: %v", wantTarget, pat, err)
+			}
+		}
+		for _, pat := range prof.OptionPatterns {
+			if _, err := regexp.Compile(pat); err != nil {
+				t.Errorf("target %q option_pattern %q failed to compile: %v", wantTarget, pat, err)
+			}
+		}
+		for _, pat := range prof.FooterPatterns {
+			if _, err := regexp.Compile(pat); err != nil {
+				t.Errorf("target %q footer_pattern %q failed to compile: %v", wantTarget, pat, err)
+			}
+		}
 	}
 
 	groups := []struct {
