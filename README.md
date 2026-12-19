@@ -7,7 +7,7 @@
 ![NoHITL demo](assets/demo.gif)
 
 - **Stay in flow (`0` tokens)** — Routine commands (`ls`, `git status`, `go test`, `grep`) are approved instantly from local rules.
-- **Check once, cache forever** — Unfamiliar commands ask `codex`, `claude`, `gemini`, or local `ollama` once, then save to cache (a free-tier account is plenty).
+- **Check once, cache forever** — Unfamiliar commands ask `codex`, `claude`, `gemini`, or local `ollama` once, then save to cache (a free-tier account is plenty, or skip AI entirely with `--no-ai`).
 - **Teach it in one keystroke** — Press `a` to remember an exact command, or `g` to slide and allow a whole prefix (`docker ps *`).
 - **Unbreakable safety floor** — `sudo`, `rm -rf`, `.env`, `.ssh`, and force-pushes always pause for you.
 
