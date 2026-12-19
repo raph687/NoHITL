@@ -97,6 +97,58 @@ exit 1
 	}
 }
 
+func TestExecClientListSessions(t *testing.T) {
+	bin := writeFakeTmux(t, `
+if [[ "$1" == "list-sessions" && "$2" == "-F" && "$3" == "#{session_name}" ]]; then
+  case "${FAKE_TMUX_MODE:-ok}" in
+    ok)
+      printf 'agy\ndev\ncodex-work\n'
+      exit 0
+      ;;
+    noserver)
+      echo "no server running on /tmp/tmux-1000/default" >&2
+      exit 1
+      ;;
+    nosock)
+      echo "error connecting to /tmp/tmux-1000/default (No such file or directory)" >&2
+      exit 1
+      ;;
+    perm)
+      echo "error connecting to /tmp/tmux-1000/default (Permission denied)" >&2
+      exit 1
+      ;;
+  esac
+fi
+exit 1
+`)
+	c := newExecClientWithBin(bin, 2*time.Second)
+
+	t.Setenv("FAKE_TMUX_MODE", "ok")
+	sessions, err := c.ListSessions()
+	if err != nil {
+		t.Fatalf("ListSessions error: %v", err)
+	}
+	if len(sessions) != 3 || sessions[0] != "agy" || sessions[1] != "dev" || sessions[2] != "codex-work" {
+		t.Fatalf("unexpected sessions: %v", sessions)
+	}
+
+	for _, mode := range []string{"noserver", "nosock"} {
+		t.Setenv("FAKE_TMUX_MODE", mode)
+		empty, err := c.ListSessions()
+		if err != nil {
+			t.Fatalf("mode %s: expected nil error when no server running, got %v", mode, err)
+		}
+		if len(empty) != 0 {
+			t.Fatalf("mode %s: expected empty slice, got %v", mode, empty)
+		}
+	}
+
+	t.Setenv("FAKE_TMUX_MODE", "perm")
+	if _, err := c.ListSessions(); err == nil {
+		t.Fatalf("expected error on permission denied")
+	}
+}
+
 func TestExecClientTimeout(t *testing.T) {
 	bin := writeFakeTmux(t, `sleep 2`)
 	c := newExecClientWithBin(bin, 80*time.Millisecond)

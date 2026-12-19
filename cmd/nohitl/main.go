@@ -11,6 +11,7 @@ import (
 
 	"github.com/raph687/NoHITL/internal/config"
 	"github.com/raph687/NoHITL/internal/supervisor"
+	"github.com/raph687/NoHITL/internal/tmux"
 	"github.com/raph687/NoHITL/internal/tui"
 )
 
@@ -21,6 +22,10 @@ func main() {
 }
 
 func run(args []string, stdout, stderr io.Writer) int {
+	return runWithTmux(args, stdout, stderr, nil)
+}
+
+func runWithTmux(args []string, stdout, stderr io.Writer, tmuxClient tmux.Client) int {
 	fs := flag.NewFlagSet("nohitl", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 
@@ -34,6 +39,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fullAuto          bool
 		noAI              bool
 		dumpPane          bool
+		listSessions      bool
 		cacheSafe         string
 		ruleSafe          string
 		printDefaultRules bool
@@ -41,6 +47,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	)
 
 	fs.StringVar(&session, "session", "", "tmux session name (default: from rules.json, 'agy')")
+	fs.StringVar(&session, "s", "", "shorthand for --session")
 	fs.StringVar(&rulesPath, "rules", "", "path to rules.json (default: embedded + $XDG_CONFIG_HOME/nohitl/rules.json)")
 	fs.StringVar(&cachePath, "cache", "", "path to cache.json (default: $XDG_CACHE_HOME/nohitl/cache.json)")
 	fs.StringVar(&aiProvider, "ai", "", "ai assistant provider: codex, claude, gemini, agy, custom, none")
@@ -49,6 +56,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	fs.BoolVar(&fullAuto, "full-auto", false, "start in FULL-AUTO mode (approve all prompts, 0 AI tokens)")
 	fs.BoolVar(&noAI, "no-ai", false, "disable AI assistant calls (local rules + cache only)")
 	fs.BoolVar(&dumpPane, "dump-pane", false, "capture tmux pane(s), run parser once, and exit")
+	fs.BoolVar(&listSessions, "list-sessions", false, "list active tmux sessions and exit")
 	fs.StringVar(&cacheSafe, "cache-safe", "", "add an exact command as SAFE in cache.json and exit")
 	fs.StringVar(&ruleSafe, "rule-safe", "", "add a regex pattern to safe_patterns in rules.json and exit")
 	fs.BoolVar(&printDefaultRules, "print-default-rules", false, "print embedded default rules.json to stdout and exit")
@@ -62,6 +70,33 @@ func run(args []string, stdout, stderr io.Writer) int {
 		_, _ = fmt.Fprintf(stderr, "error: %v\n\n", err)
 		printUsage(stderr, fs)
 		return 2
+	}
+
+	var hasSessionFlag, hasCacheSafe, hasRuleSafe bool
+	fs.Visit(func(f *flag.Flag) {
+		switch f.Name {
+		case "session", "s":
+			hasSessionFlag = true
+		case "cache-safe":
+			hasCacheSafe = true
+		case "rule-safe":
+			hasRuleSafe = true
+		}
+	})
+
+	if fs.NArg() > 1 {
+		_, _ = fmt.Fprintf(stderr, "error: unexpected arguments: %v\n\n", fs.Args()[1:])
+		printUsage(stderr, fs)
+		return 2
+	}
+	if fs.NArg() == 1 {
+		if hasSessionFlag {
+			_, _ = fmt.Fprintln(stderr, "error: session specified both via flag and positional argument")
+			_, _ = fmt.Fprintln(stderr)
+			printUsage(stderr, fs)
+			return 2
+		}
+		session = fs.Arg(0)
 	}
 
 	if showVersion {
@@ -78,15 +113,25 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 0
 	}
 
-	var hasCacheSafe, hasRuleSafe bool
-	fs.Visit(func(f *flag.Flag) {
-		switch f.Name {
-		case "cache-safe":
-			hasCacheSafe = true
-		case "rule-safe":
-			hasRuleSafe = true
+	if listSessions {
+		tc := tmuxClient
+		if tc == nil {
+			tc = tmux.NewExecClient(3 * time.Second)
 		}
-	})
+		sessions, err := tc.ListSessions()
+		if err != nil {
+			tui.WriteLog(stderr, time.Now(), "TMUX", tui.BoldRed, fmt.Sprintf("Failed to list tmux sessions: %v", err))
+			return 1
+		}
+		if len(sessions) == 0 {
+			_, _ = fmt.Fprintln(stdout, "No active tmux sessions found.")
+			return 0
+		}
+		for _, name := range sessions {
+			_, _ = fmt.Fprintln(stdout, name)
+		}
+		return 0
+	}
 
 	sup, err := supervisor.New(supervisor.Options{
 		RulesPath:       rulesPath,
@@ -97,6 +142,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		DryRun:          dryRun,
 		NoAI:            noAI,
 		FullAuto:        fullAuto,
+		Tmux:            tmuxClient,
 		Out:             stdout,
 	})
 	if err != nil {
@@ -132,12 +178,16 @@ func run(args []string, stdout, stderr io.Writer) int {
 }
 
 func printUsage(w io.Writer, fs *flag.FlagSet) {
-	_, _ = fmt.Fprintln(w, "NoHITL (Not Only Human in the Loop) — Antigravity tmux supervisor")
-	_, _ = fmt.Fprintln(w, "\nUsage: nohitl [flags]")
+	_, _ = fmt.Fprintln(w, "NoHITL (Not Only Human in the Loop) — tmux permission supervisor for coding CLIs")
+	_, _ = fmt.Fprintln(w, "\nUsage: nohitl [flags] [session]")
 	_, _ = fmt.Fprintln(w, "\nFlags:")
 	fs.VisitAll(func(f *flag.Flag) {
 		name, usage := flag.UnquoteUsage(f)
-		label := "--" + f.Name
+		prefix := "--"
+		if len(f.Name) == 1 {
+			prefix = "-"
+		}
+		label := prefix + f.Name
 		if name != "" {
 			label += " " + name
 		}

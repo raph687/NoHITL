@@ -26,6 +26,7 @@ type sentKeysCall struct {
 
 type fakeTmux struct {
 	mu        sync.Mutex
+	sessions  []string
 	panes     []types.Pane
 	captures  map[string]string
 	onCapture func(target string, callNum int) string
@@ -51,6 +52,14 @@ func (f *fakeTmux) setSinglePane(sessionKey, content string) {
 		SessionKey: sessionKey,
 	}}
 	f.captures["agy:0.0"] = content
+}
+
+func (f *fakeTmux) ListSessions() ([]string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	out := make([]string, len(f.sessions))
+	copy(out, f.sessions)
+	return out, nil
 }
 
 func (f *fakeTmux) ListPanes(session string) ([]types.Pane, error) {
@@ -479,6 +488,9 @@ func TestRunLoopQuitKeyAndContextCancel(t *testing.T) {
 	}
 	if len(tm.sentCalls()) != 1 {
 		t.Fatalf("expected 1 approval before quit, got %d", len(tm.sentCalls()))
+	}
+	if !strings.Contains(out.String(), "(then run your coding CLI: agy, claude, codex, ...)") {
+		t.Fatalf("expected CLI-agnostic TIP log, got %q", out.String())
 	}
 	if !strings.Contains(out.String(), "[SHUTDOWN") {
 		t.Fatalf("expected SHUTDOWN log, got %q", out.String())

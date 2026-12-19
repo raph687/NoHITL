@@ -641,7 +641,7 @@ func (s *Supervisor) Run(ctx context.Context) int {
 				s.session, modeStr,
 			),
 		)
-		s.logLine("TIP", tui.Cyan, fmt.Sprintf("Start/attach in Terminal 1: tmux new -As %s  (then run: agy)", s.session))
+		s.logLine("TIP", tui.Cyan, fmt.Sprintf("Start/attach in Terminal 1: tmux new -As %s  (then run your coding CLI: agy, claude, codex, ...)", s.session))
 	}
 
 	for s.running.Load() && runCtx.Err() == nil {

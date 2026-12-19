@@ -132,7 +132,7 @@ func (p *Panel) DrawStatus(st PanelStatus) {
 		Dim, st.Approved, st.HumanReview, st.CodexCalls, st.CacheHits, Reset,
 	)
 	line2 := fmt.Sprintf(
-		"%sTerminal 1:%s %stmux new -As %s%s  %s(then run: agy)%s",
+		"%sTerminal 1:%s %stmux new -As %s%s  %s(then run your coding CLI: agy, claude, codex, ...)%s",
 		Dim, Reset,
 		Cyan, st.Session, Reset,
 		Dim, Reset,

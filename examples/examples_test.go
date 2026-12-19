@@ -1,32 +1,48 @@
 package examples_test
 
 import (
+	"bytes"
 	"context"
+	"os"
 	"path/filepath"
 	"slices"
 	"testing"
 
 	"github.com/raph687/NoHITL/internal/classifier"
 	"github.com/raph687/NoHITL/internal/config"
+	"github.com/raph687/NoHITL/internal/supervisor"
 	"github.com/raph687/NoHITL/internal/types"
 )
 
-var expectedExamples = []string{
-	"claude-assistant.json",
-	"custom-ollama.json",
-	"gemini-assistant.json",
-	"offline-strict.json",
-	"team-safeguards.json",
+var expectedExampleDirs = []string{
+	"claude-assistant",
+	"custom-ollama",
+	"gemini-assistant",
+	"offline-strict",
+	"team-safeguards",
 }
 
 func TestExampleConfigsLoadAndEnforceSafeguards(t *testing.T) {
-	matches, err := filepath.Glob("*.json")
+	flatJSON, err := filepath.Glob("*.json")
 	if err != nil {
 		t.Fatalf("Glob(*.json): %v", err)
 	}
-	slices.Sort(matches)
-	if !slices.Equal(matches, expectedExamples) {
-		t.Fatalf("examples/*.json = %v, want %v", matches, expectedExamples)
+	if len(flatJSON) > 0 {
+		t.Fatalf("unexpected flat examples/*.json files: %v", flatJSON)
+	}
+
+	ruleMatches, err := filepath.Glob("*/rules.json")
+	if err != nil {
+		t.Fatalf("Glob(*/rules.json): %v", err)
+	}
+	slices.Sort(ruleMatches)
+
+	wantRules := make([]string, len(expectedExampleDirs))
+	for i, dir := range expectedExampleDirs {
+		wantRules[i] = filepath.Join(dir, "rules.json")
+	}
+	if !slices.Equal(ruleMatches, wantRules) {
+		t.Fatalf("examples/*/rules.json = %v, want %v", ruleMatches, wantRules)
 	}
 
 	embedded, err := config.EmbeddedRules()
@@ -35,14 +51,20 @@ func TestExampleConfigsLoadAndEnforceSafeguards(t *testing.T) {
 	}
 
 	ctx := context.Background()
-	for _, name := range matches {
-		t.Run(name, func(t *testing.T) {
-			rules, savePath, err := config.Load(name)
-			if err != nil {
-				t.Fatalf("config.Load(%q): %v", name, err)
+	for _, dir := range expectedExampleDirs {
+		t.Run(dir, func(t *testing.T) {
+			mainPath := filepath.Join(dir, "main.go")
+			if _, err := os.Stat(mainPath); err != nil {
+				t.Fatalf("missing %s: %v", mainPath, err)
 			}
-			if savePath != name {
-				t.Errorf("savePath = %q, want %q", savePath, name)
+
+			rulesPath := filepath.Join(dir, "rules.json")
+			rules, savePath, err := config.Load(rulesPath)
+			if err != nil {
+				t.Fatalf("config.Load(%q): %v", rulesPath, err)
+			}
+			if savePath != rulesPath {
+				t.Errorf("savePath = %q, want %q", savePath, rulesPath)
 			}
 
 			for _, p := range embedded.ProtectedPatterns {
@@ -52,12 +74,19 @@ func TestExampleConfigsLoadAndEnforceSafeguards(t *testing.T) {
 			}
 
 			cachePath := filepath.Join(t.TempDir(), "cache.json")
-			cls, err := classifier.New(rules, filepath.Join(t.TempDir(), "rules.json"), cachePath, true, nil)
+			var out bytes.Buffer
+			sup, err := supervisor.New(supervisor.Options{
+				RulesPath: rulesPath,
+				CachePath: cachePath,
+				DryRun:    true,
+				NoAI:      true,
+				Out:       &out,
+			})
 			if err != nil {
-				t.Fatalf("classifier.New(%q): %v", name, err)
+				t.Fatalf("supervisor.New(%q): %v", rulesPath, err)
 			}
 
-			protRes := cls.Classify(ctx, types.Prompt{
+			protRes := sup.Classifier().Classify(ctx, types.Prompt{
 				Worker:   "main",
 				Command:  "sudo rm -rf /",
 				RawBlock: "$ sudo rm -rf /\nAllow? [y/n]",
@@ -73,7 +102,7 @@ func TestExampleSpecificBehaviors(t *testing.T) {
 	ctx := context.Background()
 
 	t.Run("custom-ollama", func(t *testing.T) {
-		rules, _, err := config.Load("custom-ollama.json")
+		rules, _, err := config.Load(filepath.Join("custom-ollama", "rules.json"))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -84,7 +113,7 @@ func TestExampleSpecificBehaviors(t *testing.T) {
 	})
 
 	t.Run("claude-assistant", func(t *testing.T) {
-		rules, _, err := config.Load("claude-assistant.json")
+		rules, _, err := config.Load(filepath.Join("claude-assistant", "rules.json"))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -94,7 +123,7 @@ func TestExampleSpecificBehaviors(t *testing.T) {
 	})
 
 	t.Run("gemini-assistant", func(t *testing.T) {
-		rules, _, err := config.Load("gemini-assistant.json")
+		rules, _, err := config.Load(filepath.Join("gemini-assistant", "rules.json"))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -104,15 +133,15 @@ func TestExampleSpecificBehaviors(t *testing.T) {
 	})
 
 	t.Run("offline-strict", func(t *testing.T) {
-		rules, _, err := config.Load("offline-strict.json")
+		rules, _, err := config.Load(filepath.Join("offline-strict", "rules.json"))
 		if err != nil {
 			t.Fatal(err)
 		}
 		if rules.AI.Provider != "none" || rules.AI.Enabled {
-			t.Fatalf("expected AI disabled in offline-strict.json, got %+v", rules.AI)
+			t.Fatalf("expected AI disabled in offline-strict/rules.json, got %+v", rules.AI)
 		}
 		if rules.InheritDefaultSafe == nil || *rules.InheritDefaultSafe {
-			t.Fatalf("expected inherit_default_safe=false in offline-strict.json")
+			t.Fatalf("expected inherit_default_safe=false in offline-strict/rules.json")
 		}
 
 		cls, err := classifier.New(rules, filepath.Join(t.TempDir(), "rules.json"), filepath.Join(t.TempDir(), "cache.json"), true, nil)
@@ -132,7 +161,7 @@ func TestExampleSpecificBehaviors(t *testing.T) {
 	})
 
 	t.Run("team-safeguards", func(t *testing.T) {
-		rules, _, err := config.Load("team-safeguards.json")
+		rules, _, err := config.Load(filepath.Join("team-safeguards", "rules.json"))
 		if err != nil {
 			t.Fatal(err)
 		}

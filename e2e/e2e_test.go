@@ -746,9 +746,62 @@ func TestCompiledBinaryCLIEndToEnd(t *testing.T) {
 			t.Fatalf("unexpected --version: code=%d out=%q", code, out)
 		}
 		helpOut, helpCode := runCLI("--help")
-		if helpCode != 0 || !strings.Contains(helpOut, "--dump-pane") {
+		if helpCode != 0 || !strings.Contains(helpOut, "--dump-pane") || !strings.Contains(helpOut, "--list-sessions") || !strings.Contains(helpOut, "-s string") || !strings.Contains(helpOut, "Usage: nohitl [flags] [session]") {
 			t.Fatalf("unexpected --help: code=%d out=%q", helpCode, helpOut)
 		}
+	})
+
+	t.Run("CustomSessionShorthandPositionalAndListSessions", func(t *testing.T) {
+		customShort := nextSessionName(t)
+		shortTarget := launchPromptSession(t, customShort, standardPromptText("git status"), "esc to cancel", false)
+
+		listOut, listCode := runCLI("--list-sessions")
+		if listCode != 0 || !strings.Contains(listOut, customShort) {
+			t.Fatalf("--list-sessions failed: code=%d out=%q", listCode, listOut)
+		}
+
+		// Isolated TMUX_TMPDIR with no tmux server running -> exits 0 with informative message.
+		emptyTmp := t.TempDir()
+		emptyCmd := exec.Command(binPath, "--list-sessions")
+		emptyCmd.Env = append(append([]string{}, baseEnv...), "TMUX_TMPDIR="+emptyTmp)
+		emptyOut, emptyErr := emptyCmd.CombinedOutput()
+		if emptyErr != nil || !strings.Contains(strings.ToLower(string(emptyOut)), "no active tmux sessions") {
+			t.Fatalf("expected empty --list-sessions exit 0, err=%v out=%q", emptyErr, string(emptyOut))
+		}
+
+		// Too many positional args -> exit code 2.
+		if extraOut, extraCode := runCLI("one_sess", "two_sess"); extraCode != 2 {
+			t.Fatalf("expected exit code 2 on extra positional args, got %d:\n%s", extraCode, extraOut)
+		}
+
+		// -s custom_sess dump-pane + live approval.
+		if dumpOut, dumpCode := runCLI("-s", customShort, "--dump-pane"); dumpCode != 0 || !strings.Contains(dumpOut, `cmd="git status"`) {
+			t.Fatalf("-s %s --dump-pane failed (%d):\n%s", customShort, dumpCode, dumpOut)
+		}
+		shortCmd := exec.Command(binPath, "-s", customShort, "--no-ai")
+		shortCmd.Env = baseEnv
+		var shortBuf syncBuffer
+		shortCmd.Stdout = &shortBuf
+		shortCmd.Stderr = &shortBuf
+		if err := shortCmd.Start(); err != nil {
+			t.Fatalf("start -s %s: %v", customShort, err)
+		}
+		waitForPaneText(t, shortTarget, "APPROVED_BY_SUPERVISOR", 3*time.Second)
+		stopLiveBinary(shortCmd, &shortBuf)
+
+		// Positional session: `nohitl <custom_sess>` (zero flags) live approval.
+		customPos := nextSessionName(t)
+		posTarget := launchPromptSession(t, customPos, standardPromptText("git status"), "esc to cancel", false)
+		posCmd := exec.Command(binPath, customPos)
+		posCmd.Env = baseEnv
+		var posBuf syncBuffer
+		posCmd.Stdout = &posBuf
+		posCmd.Stderr = &posBuf
+		if err := posCmd.Start(); err != nil {
+			t.Fatalf("start positional %s: %v", customPos, err)
+		}
+		waitForPaneText(t, posTarget, "APPROVED_BY_SUPERVISOR", 3*time.Second)
+		stopLiveBinary(posCmd, &posBuf)
 	})
 
 	t.Run("ZeroConfigEmbeddedRulesAndDumpPaneAndDryRun", func(t *testing.T) {

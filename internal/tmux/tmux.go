@@ -16,6 +16,7 @@ import (
 const listPanesFormat = "#{session_name}:#{window_index}.#{pane_index}\t#{pane_id}\t#{pane_title}\t#{window_name}\t#{session_id}:#{session_created}"
 
 type Client interface {
+	ListSessions() ([]string, error)
 	ListPanes(session string) ([]types.Pane, error)
 	CapturePane(target string, lines int) (string, error)
 	SendKeys(target string, keys []string) error
@@ -38,6 +39,40 @@ func newExecClientWithBin(bin string, timeout time.Duration) Client {
 		timeout = 3 * time.Second
 	}
 	return &execClient{bin: bin, timeout: timeout}
+}
+
+func (c *execClient) ListSessions() ([]string, error) {
+	out, stderr, err := c.run("list-sessions", "-F", "#{session_name}")
+	if err != nil {
+		var exitErr *exec.ExitError
+		if errors.As(err, &exitErr) && isNoServerStderr(stderr) {
+			return []string{}, nil
+		}
+		return nil, wrapCmdErr("list-sessions", stderr, err)
+	}
+
+	sessions := make([]string, 0)
+	for _, line := range strings.Split(out, "\n") {
+		name := strings.TrimSpace(line)
+		if name != "" {
+			sessions = append(sessions, name)
+		}
+	}
+	return sessions, nil
+}
+
+func isNoServerStderr(stderr string) bool {
+	lower := strings.ToLower(strings.TrimSpace(stderr))
+	if lower == "" {
+		return true
+	}
+	if strings.Contains(lower, "permission denied") {
+		return false
+	}
+	return strings.Contains(lower, "no server running") ||
+		strings.Contains(lower, "error connecting to") ||
+		strings.Contains(lower, "failed to connect") ||
+		strings.Contains(lower, "no sessions")
 }
 
 func (c *execClient) ListPanes(session string) ([]types.Pane, error) {

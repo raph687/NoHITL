@@ -92,6 +92,7 @@ func TestPanelLifecycleAndHeader(t *testing.T) {
 		"ok:3 rev:1 ai:2 cache:4",
 		"Terminal 1:",
 		"tmux new -As agy",
+		"(then run your coding CLI: agy, claude, codex, ...)",
 		"[a]",
 		"[g]",
 		"[y]",

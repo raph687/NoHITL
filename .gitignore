@@ -1,4 +1,5 @@
 bin/
+dist/
 /nohitl
 cache.json
 coverage.out
